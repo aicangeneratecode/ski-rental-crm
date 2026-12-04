@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
+import { Button, buttonVariants } from "@/components/ui/button";
 import ArchiveBookingButton from "./archive-booking-button";
 import DeleteRecordButton from "@/components/common/delete-record-button";
 import { getTodayKind } from "@/lib/bookings/today";
@@ -250,13 +251,14 @@ export default function BookingRentalCard({
               label={t("reference", { id: row.id.slice(0, 8).toUpperCase() })}
             />
           )}
+          <Link prefetch={false} href={`/bookings/${row.id}`} className={buttonVariants({size:"sm"})}>Открыть</Link>
           <Button
             type="button"
             size="sm"
             variant="outline"
             onClick={() => onOpen(row.id)}
           >
-            {t("workspace.openDetails")}
+            Карточка
           </Button>
         </div>
       </div>

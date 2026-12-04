@@ -24,36 +24,20 @@ import BookingPayments from "./booking-payments";
 
 type Props = {
   booking: BookingRow;
-  onClose: () => void;
+  fullPage?: boolean;
+  onClose?: () => void;
   onEdit?: (id: string, mode: "edit" | "extend") => void;
 };
 
 const tabs = ["overview", "payment", "history"] as const;
 
-export default function BookingDetails({ booking, onClose, onEdit }: Props) {
+export default function BookingDetails({ booking, onClose, onEdit, fullPage }: Props) {
   const t = useTranslations("bookings");
   const agreementT = useTranslations("agreement");
   const [tab, setTab] = useState<(typeof tabs)[number]>("overview");
 
-  return (
-    <Sheet
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
-      <SheetContent
-        side="right"
-        style={{ width: "min(100vw, 640px)", maxWidth: "none" }}
-        className="booking-details-sheet border-[#e9e6e1] dark:border-[#313337] dark:bg-[#1b1e21]"
-      >
-        <SheetHeader>
-          <SheetTitle>
-            {t("reference", { id: booking.id.slice(0, 8) })}
-          </SheetTitle>
-          <SheetDescription>{t("layout.cardHint")}</SheetDescription>
-        </SheetHeader>
-        <div className="booking-details-scroll space-y-4">
+  const content = <>
+        <div className={fullPage ? "space-y-5" : "booking-details-scroll space-y-4"}>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-50 p-4 dark:bg-gray-800">
             <div>
               <p className="font-semibold">{booking.customerName}</p>
@@ -132,7 +116,7 @@ export default function BookingDetails({ booking, onClose, onEdit }: Props) {
             />
           )}
         </div>
-        <div className="booking-details-actions">
+        <div className={fullPage ? "flex flex-wrap gap-3" : "booking-details-actions"}>
           {booking.status !== "CANCELLED" && (
             <Link
               href={`/agreements/${booking.id}`}
@@ -163,10 +147,31 @@ export default function BookingDetails({ booking, onClose, onEdit }: Props) {
                 </Button>
               </>
             )}
-          <Button type="button" variant="outline" onClick={onClose}>
+          {!fullPage && <Button type="button" variant="outline" onClick={onClose}>
             {t("layout.close")}
-          </Button>
+          </Button>}
         </div>
+  </>;
+  if (fullPage) return <article className="mx-auto w-full max-w-5xl space-y-5"><Link href="/bookings" className={buttonVariants({variant:"outline"})}>← К броням</Link><h1 className="text-2xl font-bold">Бронь {t("reference", {id: booking.id.slice(0,8).toUpperCase()})}</h1>{content}</article>;
+  return (
+    <Sheet
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose?.();
+      }}
+    >
+      <SheetContent
+        side="right"
+        style={{ width: "min(100vw, 640px)", maxWidth: "none" }}
+        className="booking-details-sheet border-[#e9e6e1] dark:border-[#313337] dark:bg-[#1b1e21]"
+      >
+        <SheetHeader>
+          <SheetTitle>
+            {t("reference", { id: booking.id.slice(0, 8) })}
+          </SheetTitle>
+          <SheetDescription>{t("layout.cardHint")}</SheetDescription>
+        </SheetHeader>
+        {content}
       </SheetContent>
     </Sheet>
   );
