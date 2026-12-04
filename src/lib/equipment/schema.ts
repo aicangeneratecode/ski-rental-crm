@@ -13,6 +13,7 @@ export const equipmentSchema = z.object({
   size: z.string().trim().min(1).max(40),
   dailyRate: z.number().int().min(0).max(1000000),
   status: z.enum(statuses),
+  pooled: z.boolean().optional(),
   notes: z.string().trim().max(2000),
 });
 export const saveEquipmentSchema = z

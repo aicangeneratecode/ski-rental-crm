@@ -44,7 +44,10 @@ export default function BookingCalculation({
                 className="border-t border-gray-100 dark:border-gray-800"
               >
                 <td className="p-3">
-                  <p className="font-medium">{item.name}</p>
+                  <p className="font-medium">
+                    {item.name}
+                    {(item.quantity ?? 1) > 1 ? ` × ${item.quantity}` : ""}
+                  </p>
                   <p className="text-xs text-gray-500">{item.code}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
                     {t("size")}: {item.size?.trim() || "—"}
@@ -71,7 +74,10 @@ export default function BookingCalculation({
             key={item.id}
             className="rounded-xl border border-gray-200 p-3 dark:border-gray-700"
           >
-            <p className="font-semibold break-words">{item.name}</p>
+            <p className="font-semibold break-words">
+              {item.name}
+              {(item.quantity ?? 1) > 1 ? ` × ${item.quantity}` : ""}
+            </p>
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
               {item.code} · {t("size")}: {item.size?.trim() || "—"}
             </p>

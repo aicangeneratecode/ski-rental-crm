@@ -56,6 +56,7 @@ async function loadRows(today: string): Promise<BookingRow[]> {
         select: {
           id: true,
           equipmentCode: true,
+          quantity: true,
           equipmentName: true,
           equipment: { select: { size: true } },
           complimentary: true,
@@ -86,6 +87,7 @@ async function loadRows(today: string): Promise<BookingRow[]> {
       code: item.equipmentCode,
       name: item.equipmentName,
       size: item.equipment.size,
+      quantity: item.quantity,
       complimentary: item.complimentary,
       dailyRate: item.dailyRate,
       amount: item.amount,

@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  calculateRental,
-  type RentalPricingInput,
-} from "./pricing";
+import { calculateRental, type RentalPricingInput } from "./pricing";
 
 function booking(
   changes: Partial<RentalPricingInput> = {},
@@ -34,18 +31,14 @@ test("includes both pickup and return dates", () => {
 });
 
 test("same-day rental costs one daily rate", () => {
-  const result = calculateRental(
-    booking({ endDate: "2027-01-10" }),
-  );
+  const result = calculateRental(booking({ endDate: "2027-01-10" }));
 
   assert.equal(result.paidDays, 1);
   assert.equal(result.total, 2000);
 });
 
 test("travel day reduces payment but preserves occupied dates", () => {
-  const result = calculateRental(
-    booking({ travelDay: true }),
-  );
+  const result = calculateRental(booking({ travelDay: true }));
 
   assert.equal(result.calendarDays, 3);
   assert.equal(result.paidDays, 2);
@@ -53,9 +46,7 @@ test("travel day reduces payment but preserves occupied dates", () => {
 });
 
 test("long rental receives no automatic discount", () => {
-  const result = calculateRental(
-    booking({ endDate: "2027-01-19" }),
-  );
+  const result = calculateRental(booking({ endDate: "2027-01-19" }));
 
   assert.equal(result.paidDays, 10);
   assert.equal(result.discountAmount, 0);
@@ -63,14 +54,18 @@ test("long rental receives no automatic discount", () => {
 });
 
 test("arbitrary percentage is allowed even on a one-day rental", () => {
-  const total = calculateRental(booking({ endDate: "2027-01-10", discountPercent: 37 }));
+  const total = calculateRental(
+    booking({ endDate: "2027-01-10", discountPercent: 37 }),
+  );
   assert.equal(total.subtotal, 2000);
   assert.equal(total.discountAmount, 740);
   assert.equal(total.total, 1260);
 });
 
 test("manual fixed RSD discount changes total without changing rates", () => {
-  const result = calculateRental(booking({ discountPercent: 0, discountFixed: 1555 }));
+  const result = calculateRental(
+    booking({ discountPercent: 0, discountFixed: 1555 }),
+  );
   assert.equal(result.subtotal, 6000);
   assert.equal(result.discountAmount, 1555);
   assert.equal(result.total, 4445);
@@ -78,11 +73,13 @@ test("manual fixed RSD discount changes total without changing rates", () => {
 });
 
 test("rounds fractional percent discount to whole dinars", () => {
-  const result = calculateRental(booking({
-    endDate: "2027-01-10",
-    discountPercent: 33,
-    items: [{ equipmentId: "helmet", dailyRate: 75, complimentary: false }],
-  }));
+  const result = calculateRental(
+    booking({
+      endDate: "2027-01-10",
+      discountPercent: 33,
+      items: [{ equipmentId: "helmet", dailyRate: 75, complimentary: false }],
+    }),
+  );
   assert.equal(result.discountAmount, 25);
   assert.equal(result.total, 50);
 });
@@ -94,10 +91,16 @@ test("fully discounted rentals may have zero total", () => {
 
 test("rejects out-of-range discount, a fixed discount above subtotal and mixed modes", () => {
   for (const discountPercent of [-1, 101, 1.5, Number.NaN]) {
-    assert.throws(() => calculateRental(booking({ discountPercent })), /INVALID_DISCOUNT/);
+    assert.throws(
+      () => calculateRental(booking({ discountPercent })),
+      /INVALID_DISCOUNT/,
+    );
   }
   for (const discountFixed of [-1, 1.5, Number.NaN]) {
-    assert.throws(() => calculateRental(booking({ discountFixed })), /INVALID_DISCOUNT/);
+    assert.throws(
+      () => calculateRental(booking({ discountFixed })),
+      /INVALID_DISCOUNT/,
+    );
   }
   assert.throws(
     () => calculateRental(booking({ discountPercent: 5, discountFixed: 100 })),
@@ -123,17 +126,11 @@ test("equipment becomes free only after manual selection", () => {
     },
   ];
 
-  assert.equal(
-    calculateRental(booking({ items })).total,
-    6750,
-  );
+  assert.equal(calculateRental(booking({ items })).total, 6750);
 
   const result = calculateRental(
     booking({
-      items: [
-        items[0],
-        { ...items[1], complimentary: true },
-      ],
+      items: [items[0], { ...items[1], complimentary: true }],
     }),
   );
 
@@ -175,10 +172,7 @@ test("invalid dates and zero paid days are rejected", () => {
 });
 
 test("empty selection, duplicate equipment and invalid rates fail", () => {
-  assert.throws(
-    () => calculateRental(booking({ items: [] })),
-    /EMPTY_ITEMS/,
-  );
+  assert.throws(() => calculateRental(booking({ items: [] })), /EMPTY_ITEMS/);
 
   const item = booking().items[0];
 
@@ -189,11 +183,73 @@ test("empty selection, duplicate equipment and invalid rates fail", () => {
 
   for (const dailyRate of [-1, 1.5, NaN, 1_000_001]) {
     assert.throws(
-      () =>
-        calculateRental(
-          booking({ items: [{ ...item, dailyRate }] }),
-        ),
+      () => calculateRental(booking({ items: [{ ...item, dailyRate }] })),
       /INVALID_RATE/,
     );
   }
+});
+test("pooled quantities multiply paid days before manual discounts", () => {
+  const result = calculateRental(
+    booking({
+      travelDay: true,
+      discountPercent: 10,
+      items: [
+        {
+          equipmentId: "helmet",
+          dailyRate: 500,
+          quantity: 2,
+          complimentary: false,
+        },
+        {
+          equipmentId: "kneepads",
+          dailyRate: 300,
+          quantity: 3,
+          complimentary: true,
+        },
+      ],
+    }),
+  );
+  assert.equal(result.lines[0].quantity, 2);
+  assert.equal(result.lines[0].amount, 2000);
+  assert.equal(result.complimentaryAmount, 1800);
+  assert.equal(result.discountAmount, 200);
+  assert.equal(result.total, 1800);
+});
+
+test("old items default to one and invalid quantities or overflow are rejected", () => {
+  assert.equal(calculateRental(booking()).lines[0].quantity, 1);
+  for (const quantity of [0, -1, 1.5, NaN, Infinity, 1000]) {
+    assert.throws(
+      () =>
+        calculateRental(
+          booking({
+            items: [
+              {
+                equipmentId: "helmet",
+                dailyRate: 500,
+                quantity,
+                complimentary: false,
+              },
+            ],
+          }),
+        ),
+      /INVALID_QUANTITY/,
+    );
+  }
+  assert.throws(
+    () =>
+      calculateRental(
+        booking({
+          items: [
+            {
+              equipmentId: "helmet",
+              dailyRate: 1000000,
+              quantity: 999,
+              complimentary: false,
+            },
+          ],
+        }),
+      ),
+    /AMOUNT_TOO_LARGE/,
+  );
 });

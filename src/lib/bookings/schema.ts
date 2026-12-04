@@ -16,6 +16,7 @@ export const createBookingSchema = z
         z.object({
           equipmentId: z.uuid(),
           complimentary: z.boolean(),
+          quantity: z.number().int().min(1).max(999).optional(),
         }),
       )
       .min(1)
@@ -23,7 +24,11 @@ export const createBookingSchema = z
   })
   .superRefine((values, context) => {
     if (values.discountFixed > 0 && values.discountPercent > 0) {
-      context.addIssue({ code: "custom", message: "DISCOUNT_MODE_CONFLICT", path: ["discountFixed"] });
+      context.addIssue({
+        code: "custom",
+        message: "DISCOUNT_MODE_CONFLICT",
+        path: ["discountFixed"],
+      });
     }
     try {
       // Проверяем даты и повторяющиеся экземпляры, цены из базы при сохранении.
@@ -53,9 +58,7 @@ export const createBookingSchema = z
     }
   });
 
-export type CreateBookingInput = z.infer<
-  typeof createBookingSchema
->;
+export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 
 export type BookingErrorCode =
   | "authRequired"
@@ -75,8 +78,7 @@ export type BookingErrorCode =
   | "database";
 
 export type CreateBookingResult =
-  | { ok: true; id: string }
-  | { ok: false; error: BookingErrorCode };
+  { ok: true; id: string } | { ok: false; error: BookingErrorCode };
 /** Existing bookings are modified with the same pricing validation as new ones. */
 export const updateBookingSchema = z.object({
   id: z.uuid(),
@@ -86,5 +88,4 @@ export const updateBookingSchema = z.object({
 
 export type UpdateBookingInput = z.infer<typeof updateBookingSchema>;
 export type UpdateBookingResult =
-  | { ok: true }
-  | { ok: false; error: BookingErrorCode };
+  { ok: true } | { ok: false; error: BookingErrorCode };

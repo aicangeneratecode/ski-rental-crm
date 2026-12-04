@@ -44,6 +44,7 @@ export async function createBookingRecord(
               code: true,
               name: true,
               dailyRate: true,
+              pooled: true,
               status: true,
             },
           });
@@ -55,9 +56,24 @@ export async function createBookingRecord(
             throw new BookingError("equipmentUnavailable");
           }
 
+          if (
+            values.items.some(
+              (item) =>
+                (item.quantity ?? 1) !== 1 &&
+                !equipment.find((record) => record.id === item.equipmentId)
+                  ?.pooled,
+            )
+          ) {
+            throw new BookingError("invalid");
+          }
+
           const overlap = await tx.bookingItem.findFirst({
             where: {
-              equipmentId: { in: equipmentIds },
+              equipmentId: {
+                in: equipment
+                  .filter((item) => !item.pooled)
+                  .map((item) => item.id),
+              },
               booking: {
                 status: {
                   in: ["RESERVED", "ISSUED"],
@@ -93,15 +109,18 @@ export async function createBookingRecord(
           let pricing: ReturnType<typeof calculateRental>;
           try {
             pricing = calculateRental({
-            startDate: values.startDate,
-            endDate: values.endDate,
-            travelDay: values.travelDay,
-            discountPercent: values.discountPercent,
-            discountFixed: values.discountFixed,
-            items: selectedItems,
+              startDate: values.startDate,
+              endDate: values.endDate,
+              travelDay: values.travelDay,
+              discountPercent: values.discountPercent,
+              discountFixed: values.discountFixed,
+              items: selectedItems,
             });
           } catch (error) {
-            if (error instanceof Error && error.message === "DISCOUNT_EXCEEDS_SUBTOTAL") {
+            if (
+              error instanceof Error &&
+              error.message === "DISCOUNT_EXCEEDS_SUBTOTAL"
+            ) {
               throw new BookingError("discountExceedsTotal");
             }
             throw error;
@@ -133,6 +152,7 @@ export async function createBookingRecord(
                   equipmentName: item.equipmentName,
                   dailyRate: item.dailyRate,
                   complimentary: item.complimentary,
+                  quantity: item.quantity ?? 1,
                   amount: pricing.lines[index].amount,
                 })),
               },

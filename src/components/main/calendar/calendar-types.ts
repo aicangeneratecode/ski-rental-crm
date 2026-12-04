@@ -14,15 +14,18 @@ export type CalendarInventory = {
   name: string;
   size: string;
   tariff: string;
+  pooled?: boolean;
   status: "READY" | "MAINTENANCE" | "ARCHIVED";
 };
 
 export type CalendarFilters = {
   equipmentId: string;
   tariff: string;
+  pooled?: boolean;
   customerId: string;
   staffId: string;
   search: string;
 };
 
-export type CalendarView = "month" | "week" | "day" | "agenda" | "board" | "occupancy";
+export type CalendarView =
+  "month" | "week" | "day" | "agenda" | "board" | "occupancy";

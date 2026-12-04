@@ -14,6 +14,7 @@ model Equipment {
   tariff       String        @db.VarChar(40)
   size         String        @db.VarChar(40)
   dailyRate    Int
+  pooled       Boolean       @default(false)
   status       String        @default("READY") @db.VarChar(20)
   notes        String        @default("") @db.VarChar(2000)
   version      Int           @default(1)
@@ -179,6 +180,7 @@ model BookingItem {
   equipmentName String  @db.VarChar(120)
   dailyRate     Int
   complimentary Boolean @default(false)
+  quantity      Int     @default(1)
   amount        Int
 
   @@unique([bookingId, equipmentId])

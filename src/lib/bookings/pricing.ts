@@ -4,6 +4,7 @@ export type RentalItem = {
   equipmentId: string;
   dailyRate: number;
   complimentary: boolean;
+  quantity?: number;
 };
 
 export type RentalPricingInput = {
@@ -46,9 +47,15 @@ export function calculateRental(input: RentalPricingInput) {
   if (calendarDays > 366) throw new Error("RENTAL_TOO_LONG");
 
   const discountFixed = input.discountFixed ?? 0;
-  if (!Number.isSafeInteger(input.discountPercent) || input.discountPercent < 0 || input.discountPercent > 100
-    || !Number.isSafeInteger(discountFixed) || discountFixed < 0 || discountFixed > 2_147_483_647
-    || (discountFixed > 0 && input.discountPercent > 0)) {
+  if (
+    !Number.isSafeInteger(input.discountPercent) ||
+    input.discountPercent < 0 ||
+    input.discountPercent > 100 ||
+    !Number.isSafeInteger(discountFixed) ||
+    discountFixed < 0 ||
+    discountFixed > 2_147_483_647 ||
+    (discountFixed > 0 && input.discountPercent > 0)
+  ) {
     throw new Error("INVALID_DISCOUNT");
   }
 
@@ -59,12 +66,21 @@ export function calculateRental(input: RentalPricingInput) {
     if (!item.equipmentId.trim()) throw new Error("INVALID_EQUIPMENT");
     if (ids.has(item.equipmentId)) throw new Error("DUPLICATE_EQUIPMENT");
     ids.add(item.equipmentId);
-    if (!Number.isSafeInteger(item.dailyRate) || item.dailyRate < 0 || item.dailyRate > 1_000_000) {
+    if (
+      !Number.isSafeInteger(item.dailyRate) ||
+      item.dailyRate < 0 ||
+      item.dailyRate > 1_000_000
+    ) {
       throw new Error("INVALID_RATE");
     }
-    const standardAmount = item.dailyRate * paidDays;
+    const quantity = item.quantity ?? 1;
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 999) {
+      throw new Error("INVALID_QUANTITY");
+    }
+    const standardAmount = item.dailyRate * paidDays * quantity;
     return {
       equipmentId: item.equipmentId,
+      quantity,
       dailyRate: item.dailyRate,
       complimentary: item.complimentary,
       standardAmount,
@@ -72,18 +88,26 @@ export function calculateRental(input: RentalPricingInput) {
     };
   });
 
-  const standardSubtotal = lines.reduce((sum, line) => sum + line.standardAmount, 0);
+  const standardSubtotal = lines.reduce(
+    (sum, line) => sum + line.standardAmount,
+    0,
+  );
   const subtotal = lines.reduce((sum, line) => sum + line.amount, 0);
   // Money is stored in PostgreSQL Int; keep the complete calculation in range.
-  if (!Number.isSafeInteger(standardSubtotal) || standardSubtotal > 2_147_483_647 ||
-      !Number.isSafeInteger(subtotal) || subtotal > 2_147_483_647) {
+  if (
+    !Number.isSafeInteger(standardSubtotal) ||
+    standardSubtotal > 2_147_483_647 ||
+    !Number.isSafeInteger(subtotal) ||
+    subtotal > 2_147_483_647
+  ) {
     throw new Error("AMOUNT_TOO_LARGE");
   }
   if (discountFixed > subtotal) throw new Error("DISCOUNT_EXCEEDS_SUBTOTAL");
 
-  const discountAmount = discountFixed > 0
-    ? discountFixed
-    : Math.round(subtotal * input.discountPercent / 100);
+  const discountAmount =
+    discountFixed > 0
+      ? discountFixed
+      : Math.round((subtotal * input.discountPercent) / 100);
   const total = subtotal - discountAmount;
 
   return {

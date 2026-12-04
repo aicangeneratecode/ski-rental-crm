@@ -11,10 +11,14 @@ import { requireStaff } from "@/lib/require-staff";
 
 export const metadata: Metadata = { title: "Оборудование | TOP RIDE" };
 export const dynamic = "force-dynamic";
-export default async function Page({ searchParams }: { searchParams: Promise<{i?:string}> }) {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ i?: string }>;
+}) {
   await requireStaff();
   setRequestLocale("ru");
-  const {i} = await searchParams;
+  const { i } = await searchParams;
   const t = await getTranslations("inventory");
   let rows: EquipmentRow[] = [];
   let tariffRates: Record<string, number | null> = {};
@@ -22,50 +26,52 @@ export default async function Page({ searchParams }: { searchParams: Promise<{i?
   if (!process.env.DATABASE_URL) problem = "setup";
   else {
     try {
-      const [records, loadedRates] = await Promise.all([getDb().equipment.findMany({
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        include: {
-          bookingItems: {
-            where: {
-              booking: {
-                status: { in: ["RESERVED", "ISSUED"] },
+      const [records, loadedRates] = await Promise.all([
+        getDb().equipment.findMany({
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          include: {
+            bookingItems: {
+              where: {
+                booking: {
+                  status: { in: ["RESERVED", "ISSUED"] },
+                },
               },
-            },
-            select: {
-              booking: {
-                select: {
-                  id: true,
-                  startDate: true,
-                  endDate: true,
-                  status: true,
-                  customer: {
-                    select: {
-                      name: true,
-                      phone: true,
+              select: {
+                quantity: true,
+                booking: {
+                  select: {
+                    id: true,
+                    startDate: true,
+                    endDate: true,
+                    status: true,
+                    customer: {
+                      select: {
+                        name: true,
+                        phone: true,
+                      },
                     },
                   },
                 },
               },
             },
           },
-        },
-      }), readTariffRateMap()]);
+        }),
+        readTariffRateMap(),
+      ]);
       tariffRates = loadedRates;
       rows = records.map((record) => ({
         ...equipmentSchema.parse(record),
         id: record.id,
         version: record.version,
         bookings: record.bookingItems
-          .map(({ booking }) => {
-            if (
-              booking.status !== "RESERVED" &&
-              booking.status !== "ISSUED"
-            ) {
+          .map(({ booking, quantity }) => {
+            if (booking.status !== "RESERVED" && booking.status !== "ISSUED") {
               throw new Error("INVALID_ACTIVE_BOOKING_STATUS");
             }
-      
+
             return {
               id: booking.id,
+              quantity,
               startDate: booking.startDate.toISOString().slice(0, 10),
               endDate: booking.endDate.toISOString().slice(0, 10),
               status: booking.status,
@@ -96,7 +102,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{i?
           </code>
         </ComponentCard>
       ) : (
-        <EquipmentCatalog rows={rows} readOnly={false} initialSelectedId={i} tariffRates={tariffRates} />
+        <EquipmentCatalog
+          rows={rows}
+          readOnly={false}
+          initialSelectedId={i}
+          tariffRates={tariffRates}
+        />
       )}
     </>
   );

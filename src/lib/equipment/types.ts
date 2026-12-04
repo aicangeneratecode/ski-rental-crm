@@ -7,6 +7,7 @@ export interface EquipmentBooking {
   status: "RESERVED" | "ISSUED";
   customerName: string;
   customerPhone: string;
+  quantity?: number;
 }
 
 export interface EquipmentRow extends EquipmentInput {
@@ -18,5 +19,15 @@ export type SaveResult =
   | { ok: true }
   | {
       ok: false;
-      error: "invalid" | "duplicate" | "conflict" | "database" | "authRequired" | "schemaOutdated" | "databaseUnavailable" | "inspectionRequired" | "issued";
+      error:
+        | "invalid"
+        | "duplicate"
+        | "conflict"
+        | "database"
+        | "authRequired"
+        | "schemaOutdated"
+        | "databaseUnavailable"
+        | "activePool"
+        | "inspectionRequired"
+        | "issued";
     };

@@ -78,7 +78,7 @@ export default function AgreementDocument({ booking, fields }: Props) {
                   <small>Size / Length: {item.size?.trim() || "—"}</small>
                 </td>
                 <td>{money(item.dailyRate)}</td>
-                <td>1</td>
+                <td>{item.quantity ?? 1}</td>
                 <td>{item.complimentary ? "100%" : "—"}</td>
                 <td>{money(item.amount)}</td>
               </tr>

@@ -46,6 +46,7 @@ async function loadData(): Promise<{
             id: true,
             equipmentId: true,
             equipmentCode: true,
+            quantity: true,
             equipmentName: true,
             complimentary: true,
             dailyRate: true,
@@ -63,6 +64,7 @@ async function loadData(): Promise<{
         name: true,
         size: true,
         tariff: true,
+        pooled: true,
         status: true,
       },
     }),
@@ -82,6 +84,7 @@ async function loadData(): Promise<{
       name: item.name,
       size: item.size,
       tariff: item.tariff,
+      pooled: item.pooled,
       status: item.status,
     };
   });
@@ -113,6 +116,7 @@ async function loadData(): Promise<{
       code: item.equipmentCode,
       name: item.equipmentName,
       size: item.equipment.size,
+      quantity: item.quantity,
       complimentary: item.complimentary,
       dailyRate: item.dailyRate,
       amount: item.amount,

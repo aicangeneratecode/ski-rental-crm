@@ -53,6 +53,7 @@ export default function EquipmentForm({
       dailyRate: tariffRates["ski-premium"] ?? 2000,
       status: "READY",
       notes: "",
+      pooled: false,
     },
   });
   const submit = handleSubmit(async (values) => {
@@ -124,7 +125,21 @@ export default function EquipmentForm({
                     }))}
                     onChange={(value) => {
                       field.onChange(value);
-                      const rate = Object.prototype.hasOwnProperty.call(tariffRates, value)
+                      if (!item)
+                        setValue(
+                          "pooled",
+                          [
+                            "helmet",
+                            "protection-top",
+                            "protection-bottom",
+                            "kneepads",
+                          ].includes(value),
+                          { shouldDirty: true },
+                        );
+                      const rate = Object.prototype.hasOwnProperty.call(
+                        tariffRates,
+                        value,
+                      )
                         ? tariffRates[value]
                         : getTariff(value)?.rate;
                       setValue("dailyRate", rate ?? NaN, {
@@ -172,6 +187,15 @@ export default function EquipmentForm({
                 )}
               />
             </Field>
+            <div className="space-y-2 sm:col-span-2">
+              <label className="flex items-center gap-3 text-sm font-medium">
+                <input type="checkbox" {...register("pooled")} />
+                {t("pooled")}
+              </label>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {t("pooledHint")}
+              </p>
+            </div>
             <Field controlId="equipment-notes" className="sm:col-span-2">
               <FieldLabel>{t("fields.notes")}</FieldLabel>
               <Textarea {...register("notes")} maxLength={2000} />

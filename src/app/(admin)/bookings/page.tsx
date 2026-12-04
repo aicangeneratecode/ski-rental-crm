@@ -39,6 +39,7 @@ async function loadData() {
         size: true,
         dailyRate: true,
         tariff: true,
+        pooled: true,
         status: true,
         bookingItems: {
           where: {
@@ -95,6 +96,7 @@ async function loadData() {
             id: true,
             equipmentId: true,
             equipmentCode: true,
+            quantity: true,
             equipmentName: true,
             equipment: { select: { size: true } },
             complimentary: true,
@@ -115,6 +117,7 @@ async function loadData() {
       size: item.size,
       dailyRate: item.dailyRate,
       tariff: item.tariff,
+      pooled: item.pooled,
       status: item.status,
       reservations: item.bookingItems.map(({ booking }) => ({
         bookingId: booking.id,
@@ -152,6 +155,7 @@ async function loadData() {
         code: item.equipmentCode,
         name: item.equipmentName,
         size: item.equipment.size,
+        quantity: item.quantity,
         complimentary: item.complimentary,
         dailyRate: item.dailyRate,
         amount: item.amount,

@@ -41,6 +41,7 @@ export default async function AgreementPage({
         select: {
           id: true,
           equipmentCode: true,
+          quantity: true,
           equipmentName: true,
           equipment: { select: { size: true } },
           dailyRate: true,

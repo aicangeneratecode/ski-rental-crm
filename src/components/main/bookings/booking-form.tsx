@@ -115,6 +115,7 @@ export default function BookingForm({
           .map((item) => ({
             equipmentId: item.equipmentId!,
             complimentary: item.complimentary,
+            quantity: item.quantity ?? 1,
           })) ??
         repeatFrom?.items
           .filter(
@@ -129,6 +130,7 @@ export default function BookingForm({
           .map((item) => ({
             equipmentId: item.equipmentId!,
             complimentary: false,
+            quantity: item.quantity ?? 1,
           })) ??
         [],
     },
@@ -174,6 +176,7 @@ export default function BookingForm({
   const datesValid = calendarDays >= 1 && calendarDays <= 366;
 
   const isOccupied = (item: BookingEquipment) =>
+    !item.pooled &&
     datesValid &&
     item.reservations.some(
       (reservation) =>
@@ -594,13 +597,23 @@ export default function BookingForm({
                                       ),
                                     })}
                                     {" · "}
-                                    {t("familyAvailable", {
-                                      count: available.length,
-                                    })}
+                                    {family.units[0]?.pooled
+                                      ? t("pooledHint")
+                                      : t("familyAvailable", {
+                                          count: available.length,
+                                        })}
                                     {chosen.length > 0
                                       ? " · " +
                                         t("familySelected", {
-                                          count: chosen.length,
+                                          count: chosen.reduce(
+                                            (sum, unit) =>
+                                              sum +
+                                              (items.find(
+                                                (item) =>
+                                                  item.equipmentId === unit.id,
+                                              )?.quantity ?? 1),
+                                            0,
+                                          ),
                                         })
                                       : ""}
                                   </p>
@@ -620,6 +633,7 @@ export default function BookingForm({
                                       {
                                         equipmentId: nextUnit.id,
                                         complimentary: false,
+                                        quantity: 1,
                                       },
                                     ]);
                                   }}
@@ -642,6 +656,47 @@ export default function BookingForm({
                                       {t("familyUnit", { index: index + 1 })}
                                     </span>
                                     <div className="flex flex-wrap items-center gap-3">
+                                      {item.pooled && (
+                                        <label className="flex items-center gap-2">
+                                          {t("quantity")}
+                                          <Input
+                                            type="number"
+                                            inputMode="numeric"
+                                            min={1}
+                                            max={999}
+                                            step={1}
+                                            className="w-20"
+                                            value={
+                                              Number.isNaN(selected.quantity)
+                                                ? ""
+                                                : (selected.quantity ?? 1)
+                                            }
+                                            aria-label={t("quantityFor", {
+                                              name: item.name,
+                                            })}
+                                            disabled={isSubmitting}
+                                            onChange={(event) =>
+                                              updateItems(
+                                                items.map((entry) =>
+                                                  entry.equipmentId === item.id
+                                                    ? {
+                                                        ...entry,
+                                                        quantity:
+                                                          event.target.value ===
+                                                          ""
+                                                            ? NaN
+                                                            : Number(
+                                                                event.target
+                                                                  .value,
+                                                              ),
+                                                      }
+                                                    : entry,
+                                                ),
+                                              )
+                                            }
+                                          />
+                                        </label>
+                                      )}
                                       <label className="flex items-center gap-2">
                                         <input
                                           type="checkbox"
@@ -810,7 +865,14 @@ export default function BookingForm({
                 </p>
               )}
               <p className="text-sm">
-                {t("selected", { count: items.length })}
+                {t("selected", {
+                  count: items.reduce(
+                    (sum, item) =>
+                      sum +
+                      (Number.isFinite(item.quantity) ? item.quantity! : 1),
+                    0,
+                  ),
+                })}
               </p>
 
               {pricing ? (
@@ -872,6 +934,9 @@ export default function BookingForm({
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-semibold break-words text-gray-900 dark:text-gray-100">
                               {item.name}
+                              {(selected.quantity ?? 1) > 1
+                                ? ` × ${selected.quantity}`
+                                : ""}
                             </span>
                             <span className="block text-xs text-gray-500 dark:text-gray-400">
                               {item.size} ·{" "}

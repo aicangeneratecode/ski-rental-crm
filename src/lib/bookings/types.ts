@@ -12,6 +12,7 @@ export type BookingEquipment = {
   dailyRate: number;
   tariff: string;
   status?: string;
+  pooled?: boolean;
   reservations: {
     startDate: string;
     endDate: string;
@@ -43,6 +44,7 @@ export type BookingRow = {
     code: string;
     name: string;
     complimentary: boolean;
+    quantity?: number;
     dailyRate: number;
     amount: number;
   }[];
