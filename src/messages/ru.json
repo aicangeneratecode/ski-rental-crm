@@ -507,6 +507,7 @@
     "familyUnit": "Экземпляр {index}",
     "pooledHint": "Без проверки занятости",
     "quantity": "Количество",
+    "addOne": "Добавить ещё одну штуку: {name}",
     "quantityFor": "Количество: {name}"
   },
   "sidebar": {

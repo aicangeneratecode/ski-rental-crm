@@ -130,6 +130,8 @@ export default function EquipmentForm({
                           "pooled",
                           [
                             "helmet",
+                            "goggles",
+                            "goggles-premium",
                             "protection-top",
                             "protection-bottom",
                             "kneepads",

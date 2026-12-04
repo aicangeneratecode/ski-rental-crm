@@ -951,6 +951,15 @@ export default function BookingForm({
                                   })}
                             </span>
                           </span>
+                          {!issued && item.pooled && (
+                            <Button type="button" variant="outline" size="sm"
+                              aria-label={t("addOne", { name: item.name })}
+                              disabled={isSubmitting || (selected.quantity ?? 1) >= 999}
+                              onClick={() => updateItems(items.map(entry => entry.equipmentId === item.id
+                                ? { ...entry, quantity: Math.max(0, (entry.quantity ?? 1) || 0) + 1 } : entry))}>
+                              +
+                            </Button>
+                          )}
                           {!issued && (
                             <button
                               type="button"
