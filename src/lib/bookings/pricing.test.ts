@@ -253,3 +253,14 @@ test("old items default to one and invalid quantities or overflow are rejected",
     /AMOUNT_TOO_LARGE/,
   );
 });
+
+test("free discount days stack with travel day and can cover the remaining rental", () => {
+  const base = booking({ travelDay: true, discountDays: 1 });
+  const price = calculateRental(base);
+  assert.equal(price.paidDays, 1);
+  assert.equal(price.discountAmount, 2000);
+  assert.equal(price.total, 2000);
+  assert.equal(calculateRental({...base, discountDays: 2}).total, 0);
+  assert.throws(() => calculateRental({...base, discountDays: 3}));
+  assert.throws(() => calculateRental({...base, discountFixed: 1}));
+});

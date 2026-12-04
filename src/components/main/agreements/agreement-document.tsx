@@ -86,11 +86,11 @@ export default function AgreementDocument({ booking, fields }: Props) {
           </tbody>
         </table>
         <p className="agreement-calculation">
-          * Amount for {booking.paidDays} paid day(s), before the booking
+          * Amount for {booking.paidDays + (booking.discountDays ?? 0)} rental day(s), before the booking
           discount. Subtotal: {money(booking.subtotal)} RSD. Booking discount
           {booking.discountPercent
             ? ` (${booking.discountPercent}%)`
-            : ""}: {money(booking.discountAmount)} RSD.
+            : ""}: {money(booking.discountAmount)} RSD. {booking.discountDays ? `Includes ${booking.discountDays} free discount day(s); payable days: ${booking.paidDays}.` : ""}
           {booking.travelDay
             ? " A free travel day is included in the rental period and excluded from the paid days."
             : ""}

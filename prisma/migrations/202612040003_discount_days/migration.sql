@@ -1,0 +1,1 @@
+ALTER TABLE "Booking" ADD COLUMN "discountDays" INTEGER NOT NULL DEFAULT 0 CHECK ("discountDays" BETWEEN 0 AND 366);

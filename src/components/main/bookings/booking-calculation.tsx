@@ -16,7 +16,7 @@ export default function BookingCalculation({
       <p className="text-xs text-gray-500">{t("hint")}</p>
 
       <div className="flex flex-wrap justify-between gap-2 text-sm">
-        <span>{t("paidDays", { count: booking.paidDays })}</span>
+        <span>{t("paidDays", { count: booking.paidDays })}{booking.discountDays ? ` · Бесплатных дней по скидке: ${booking.discountDays}` : ""}</span>
         <span>
           {t("travelDay")}: {t(booking.travelDay ? "enabled" : "disabled")}
         </span>

@@ -30,6 +30,7 @@ export type BookingRow = {
   startDate: string;
   endDate: string;
   status: "RESERVED" | "ISSUED" | "RETURNED" | "CANCELLED";
+  discountDays?: number;
   paidDays: number;
   total: number;
   notes: string;

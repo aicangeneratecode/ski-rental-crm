@@ -458,7 +458,10 @@
       "protection": "Защита"
     },
     "discountType": "Способ скидки",
+    "discountDaysLabel": "Бесплатные дни",
+    "discountDaysHint": "Можно добавить от 0 до {max} бесплатных дней сверх дня на дорогу. Срок брони не меняется.",
     "discountModes": {
+      "days": "Дни",
       "percent": "Проценты (%)",
       "fixed": "Сумма (RSD)"
     },

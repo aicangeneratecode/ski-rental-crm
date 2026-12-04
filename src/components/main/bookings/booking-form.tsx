@@ -81,8 +81,8 @@ export default function BookingForm({
   );
   const [category, setCategory] = useState("all");
   const [kit, setKit] = useState<RentalKitId | null>(null);
-  const [discountMode, setDiscountMode] = useState<"percent" | "fixed">(
-    booking && booking.discountPercent === 0 && booking.discountAmount > 0
+  const [discountMode, setDiscountMode] = useState<"percent" | "fixed" | "days">(
+    booking?.discountDays ? "days" : booking && booking.discountPercent === 0 && booking.discountAmount > 0
       ? "fixed"
       : "percent",
   );
@@ -106,8 +106,9 @@ export default function BookingForm({
       endDate: booking?.endDate ?? initialEndDate ?? initialStartDate ?? "",
       travelDay: booking?.travelDay ?? false,
       discountPercent: booking?.discountPercent ?? 0,
+      discountDays: booking?.discountDays ?? 0,
       discountFixed:
-        booking && booking.discountPercent === 0 ? booking.discountAmount : 0,
+        booking && !booking.discountDays && booking.discountPercent === 0 ? booking.discountAmount : 0,
       notes: booking?.notes ?? "",
       items:
         booking?.items
@@ -144,6 +145,7 @@ export default function BookingForm({
     control,
     name: "discountPercent",
   });
+  const discountDays = useWatch({control, name: "discountDays"});
   const discountFixed = useWatch({ control, name: "discountFixed" });
   const items = useWatch({ control, name: "items" });
   const customerOptions = [
@@ -202,6 +204,7 @@ export default function BookingForm({
         endDate,
         travelDay,
         discountPercent,
+        discountDays,
         discountFixed,
         items: items.map((item) => {
           const record = equipment.find(
@@ -773,12 +776,14 @@ export default function BookingForm({
                   aria-label={t("discountType")}
                   className="inline-flex gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800"
                 >
-                  {(["percent", "fixed"] as const).map((mode) => (
+                  {(["percent", "fixed", "days"] as const).map((mode) => (
                     <button
                       key={mode}
                       type="button"
                       aria-pressed={discountMode === mode}
                       onClick={() => {
+                        if (mode === discountMode) return;
+                        setValue("discountDays", 0, { shouldDirty: true, shouldValidate: true });
                         setDiscountMode(mode);
                         setValue("discountPercent", 0, {
                           shouldDirty: true,
@@ -799,9 +804,11 @@ export default function BookingForm({
                   <FieldLabel>
                     {discountMode === "percent"
                       ? t("discountPercentLabel")
-                      : t("discountFixedLabel")}
+                      : discountMode === "days" ? t("discountDaysLabel") : t("discountFixedLabel")}
                   </FieldLabel>
-                  {discountMode === "percent" ? (
+                  {discountMode === "days" ? (
+                    <Input id="booking-discount-value" type="number" min={0} max={Math.max(0,calendarDays - Number(travelDay))} step={1} {...register("discountDays", {valueAsNumber:true})} />
+                  ) : discountMode === "percent" ? (
                     <Input
                       id="booking-discount-value"
                       type="number"
@@ -843,7 +850,7 @@ export default function BookingForm({
                   </p>
                 )}
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {t("discountHint")}
+                  {discountMode === "days" ? t("discountDaysHint", {max: Math.max(0, calendarDays - Number(travelDay))}) : t("discountHint")}
                 </p>
               </section>
 

@@ -54,6 +54,7 @@ export async function rescheduleBookingRecord(
       startDate: true,
       endDate: true,
       travelDay: true,
+      discountDays: true,
       discountPercent: true,
       discountAmount: true,
       notes: true,
@@ -75,7 +76,8 @@ export async function rescheduleBookingRecord(
     endDate,
     travelDay: old.travelDay,
     discountPercent: old.discountPercent,
-    discountFixed: old.discountPercent === 0 ? old.discountAmount : 0,
+    discountDays: old.discountDays,
+    discountFixed: !old.discountDays && old.discountPercent === 0 ? old.discountAmount : 0,
     notes: old.notes,
     items: old.items.map((item) => ({
       equipmentId: item.equipmentId,

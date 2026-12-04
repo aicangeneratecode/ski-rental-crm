@@ -146,6 +146,7 @@ model Booking {
 
   travelDay       Boolean @default(false)
   discountPercent Int     @default(0)
+  discountDays    Int     @default(0)
   paidDays        Int
   subtotal        Int
   discountAmount  Int
