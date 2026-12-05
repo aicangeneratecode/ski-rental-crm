@@ -35,6 +35,7 @@ async function loadRows(today: string): Promise<BookingRow[]> {
     select: {
       id: true,
       version: true,
+        customerId: true,
       startDate: true,
       endDate: true,
       status: true,
@@ -71,6 +72,7 @@ async function loadRows(today: string): Promise<BookingRow[]> {
   return bookings.map((booking) => ({
     id: booking.id,
     version: booking.version,
+    customerId: booking.customerId,
     customerName: booking.customer.name,
     customerPhone: booking.customer.phone,
     startDate: booking.startDate.toISOString().slice(0, 10),

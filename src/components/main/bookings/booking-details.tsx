@@ -1,5 +1,6 @@
 "use client";
 
+import EditBookingCustomer from "./edit-booking-customer";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -44,6 +45,7 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 {booking.customerPhone}
               </p>
+              {booking.customerId && <EditBookingCustomer id={booking.customerId}/>}
             </div>
             <span className="rounded-full border border-gray-300 px-3 py-1 text-xs dark:border-gray-600">
               {t(`statuses.${booking.status}`)}
@@ -167,6 +169,7 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
         <aside className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
           <span className="inline-block rounded-full bg-brand-50 px-3 py-1 text-sm font-semibold text-brand-800 dark:bg-gray-800 dark:text-brand-300">{t(`statuses.${booking.status}`)}</span>
           <p className="font-medium">{booking.customerPhone}</p>
+          {booking.customerId && <EditBookingCustomer id={booking.customerId}/>}
           <p className="text-sm">{t("paidDays", {count:booking.paidDays})}</p>
           {booking.notes && <p className="whitespace-pre-wrap break-words border-t pt-3 text-sm">{booking.notes}</p>}
           {booking.status !== "CANCELLED" && <Link href={`/agreements/${booking.id}`} target="_blank" rel="noopener noreferrer" className={buttonVariants({variant:"outline"})}>{agreementT("button")}</Link>}

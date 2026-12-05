@@ -1,5 +1,6 @@
 "use client";
 
+import EditBookingCustomer from "./edit-booking-customer";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -326,6 +327,10 @@ export default function BookingForm({
               <Field controlId="booking-customer">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <FieldLabel>{t("customer")}</FieldLabel>
+                  {selectedCustomerId && <EditBookingCustomer key={selectedCustomerId} id={selectedCustomerId} onSaved={values => {
+                    setCustomerQuery(values.name);
+                    setAddedCustomers(rows => [{ id: selectedCustomerId, name: values.name, phone: values.phone }, ...rows.filter(row => row.id !== selectedCustomerId)]);
+                  }}/>}
                   {!issued && (
                     <Button
                       type="button"

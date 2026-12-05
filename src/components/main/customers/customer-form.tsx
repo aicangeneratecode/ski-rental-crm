@@ -32,7 +32,7 @@ import {
 interface CustomerFormProps {
   item?: CustomerRow;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (values: CustomerInput) => void;
 }
 
 type SaveError = Extract<
@@ -79,7 +79,7 @@ export default function CustomerForm({
       }
 
       router.refresh();
-      onSaved();
+      onSaved(values);
       onClose();
     } catch {
       setError("database");
@@ -104,7 +104,7 @@ export default function CustomerForm({
           <DialogDescription>{t("formHint")}</DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={submit} noValidate className="space-y-5">
+        <form onSubmit={event => { event.stopPropagation(); void submit(event); }} noValidate className="space-y-5">
           <fieldset disabled={isSubmitting} className="space-y-4">
             {(["name", "phone", "email"] as const).map((field) => (
               <Field key={field} controlId={`customer-${field}`}>

@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
 import { getDb } from "@/lib/db";
@@ -80,4 +81,12 @@ export async function createCustomerFromBooking(input: unknown): Promise<
     logDatabaseError("createCustomerFromBooking", error);
     return { ok: false, error: classifyDatabaseError(error) };
   }
+}
+
+export async function readBookingCustomer(id: string) {
+  if (!(await getStaffSession()) || !z.uuid().safeParse(id).success) return null;
+  return getDb().customer.findFirst({
+    where: { id, mergedIntoId: null },
+    select: { id: true, version: true, name: true, phone: true, email: true, notes: true },
+  });
 }
