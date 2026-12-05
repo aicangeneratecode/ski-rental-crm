@@ -152,7 +152,36 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
           </Button>}
         </div>
   </>;
-  if (fullPage) return <article className="mx-auto w-full max-w-5xl space-y-5"><Link href="/bookings" className={buttonVariants({variant:"outline"})}>← К броням</Link><h1 className="text-2xl font-bold">Бронь {t("reference", {id: booking.id.slice(0,8).toUpperCase()})}</h1>{content}</article>;
+  if (fullPage) return (
+    <article className="mx-auto w-full max-w-screen-2xl space-y-5 text-gray-900 dark:text-gray-100">
+      <Link href="/bookings" className={buttonVariants({variant:"ghost"})}>← К броням</Link>
+      <header className="flex flex-wrap items-end justify-between gap-5 rounded-2xl border-s-4 border-brand-500 bg-gray-900 px-5 py-6 text-white sm:px-8 dark:bg-gray-800">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-brand-300">Бронь {t("reference", {id: booking.id.slice(0,8).toUpperCase()})}</p>
+          <h1 className="mt-2 break-words text-2xl font-bold sm:text-3xl">{booking.customerName}</h1>
+          <p className="mt-2 text-sm text-gray-200">{formatBookingDate(booking.startDate)} — {formatBookingDate(booking.endDate)}</p>
+        </div>
+        <div><p className="text-sm text-gray-300">{t("total")}</p><p className="text-3xl font-semibold tabular-nums">{formatBookingMoney(booking.total)}</p></div>
+      </header>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,3fr)]">
+        <aside className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
+          <span className="inline-block rounded-full bg-brand-50 px-3 py-1 text-sm font-semibold text-brand-800 dark:bg-gray-800 dark:text-brand-300">{t(`statuses.${booking.status}`)}</span>
+          <p className="font-medium">{booking.customerPhone}</p>
+          <p className="text-sm">{t("paidDays", {count:booking.paidDays})}</p>
+          {booking.notes && <p className="whitespace-pre-wrap break-words border-t pt-3 text-sm">{booking.notes}</p>}
+          {booking.status !== "CANCELLED" && <Link href={`/agreements/${booking.id}`} target="_blank" rel="noopener noreferrer" className={buttonVariants({variant:"outline"})}>{agreementT("button")}</Link>}
+        </aside>
+        <section className="min-w-0 space-y-5 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 dark:border-gray-700 dark:bg-gray-900">
+          <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-4 dark:border-gray-700">
+            {tabs.map(value => <Button key={value} variant={tab === value ? "default" : "ghost"} aria-pressed={tab === value} onClick={() => setTab(value)}>{t(`layout.${value}`)}</Button>)}
+          </div>
+          {tab === "overview" && <BookingCalculation booking={booking}/>}
+          {tab === "payment" && <BookingPayments bookingId={booking.id}/>}
+          {tab === "history" && <BookingHistory bookingId={booking.id} version={booking.version}/>}
+        </section>
+      </div>
+    </article>
+  );
   return (
     <Sheet
       open

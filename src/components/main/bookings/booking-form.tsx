@@ -5,7 +5,9 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import RentalDatePicker from "@/components/ui/rental-date-picker";
-import { useRouter } from "@/i18n/navigation";
+import { getBelgradeDate } from "@/lib/bookings/today";
+import { formatBookingDate } from "@/lib/bookings/types";
+import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -177,18 +179,14 @@ export default function BookingForm({
 
   const datesValid = calendarDays >= 1 && calendarDays <= 366;
 
-  const isOccupied = (item: BookingEquipment) =>
-    !item.pooled &&
-    datesValid &&
-    item.reservations.some(
-      (reservation) =>
-        reservation.bookingId !== booking?.id &&
-        ((reservation.startDate <= endDate &&
-          reservation.endDate >= startDate) ||
-          (reservation.status === "ISSUED" &&
-            reservation.startDate <= endDate &&
-            reservation.endDate < startDate)),
+  const today = getBelgradeDate();
+  const conflictsFor = (item: BookingEquipment) =>
+    item.pooled || !datesValid ? [] : item.reservations.filter(reservation =>
+      (!booking || reservation.bookingId !== booking.id) &&
+      ((reservation.startDate <= endDate && reservation.endDate >= startDate) ||
+        (reservation.status === "ISSUED" && reservation.endDate < today))
     );
+  const isOccupied = (item: BookingEquipment) => conflictsFor(item).length > 0;
 
   const selectedUnavailable = items.some((selected) => {
     const record = equipment.find((item) => item.id === selected.equipmentId);
@@ -273,6 +271,7 @@ export default function BookingForm({
         : await createBooking(values);
 
       if (!result.ok) {
+        if (result.error === "datesUnavailable") router.refresh();
         setError(result.error);
         return;
       }
@@ -930,10 +929,11 @@ export default function BookingForm({
                         (entry) => entry.id === selected.equipmentId,
                       );
                       if (!item) return null;
+                      const conflicts = conflictsFor(item);
                       return (
                         <li
                           key={selected.equipmentId}
-                          className="flex min-w-0 items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2.5 dark:border-gray-700 dark:bg-gray-900"
+                          className={`flex min-w-0 flex-wrap items-center gap-3 rounded-lg border px-3 py-2.5 ${conflicts.length ? "border-red-500 bg-red-50 dark:bg-red-950" : "border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"}`}
                         >
                           <span className="shrink-0 text-xs font-semibold text-gray-400 tabular-nums">
                             {index + 1}.
@@ -988,6 +988,14 @@ export default function BookingForm({
                               {t("removeEquipment")}
                             </button>
                           )}
+                          {conflicts.length > 0 && <div className="w-full space-y-1 text-sm text-red-800 dark:text-red-200">
+                            <strong>Занято · инв. № {item.code}</strong>
+                            {conflicts.map(reservation => <p key={reservation.bookingId}>
+                              {reservation.bookingId && <Link href={`/bookings/${reservation.bookingId}`} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Бронь #{reservation.bookingId.slice(0,8).toUpperCase()}</Link>}
+                              {" · "}{formatBookingDate(reservation.startDate)} — {formatBookingDate(reservation.endDate)}
+                              {reservation.status === "ISSUED" && reservation.endDate < today ? " · Не возвращено" : ""}
+                            </p>)}
+                          </div>}
                         </li>
                       );
                     })}
@@ -1000,7 +1008,7 @@ export default function BookingForm({
 
             {selectedUnavailable && (
               <p role="alert" className="text-sm text-red-600">
-                {t("errors.datesUnavailable")}
+                Занятые позиции отмечены красным в списке «Снаряжение в брони». Измените даты или замените эти позиции.
               </p>
             )}
 
