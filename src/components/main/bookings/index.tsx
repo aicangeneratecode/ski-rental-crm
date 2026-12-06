@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import RentalDatePicker from "@/components/ui/rental-date-picker";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { BookingCustomer, BookingEquipment } from "@/lib/bookings/types";
+import { formatBookingDate, formatBookingMoney, type BookingCustomer, type BookingEquipment } from "@/lib/bookings/types";
 import BookingDetails from "./booking-details";
 import BookingForm from "./booking-form";
 import BookingRentalCard from "./booking-rental-card";
@@ -31,6 +31,16 @@ export default function Bookings({ rows, customers, equipment, today, prefillCus
   const [filters, setFilters] = useState<RentalFilters>(defaultFilters);
   const [pageSize, setPageSize] = useState(20);
   const [page, setPage] = useState(1);
+  const [layout, setLayout] = useState<"cards" | "list">("cards");
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("crm.bookingLayout") === "list") setLayout("list");
+    } catch { /* Storage may be unavailable in private browsing. */ }
+  }, []);
+  function changeLayout(value: "cards" | "list") {
+    setLayout(value);
+    try { localStorage.setItem("crm.bookingLayout", value); } catch { /* Use session state. */ }
+  }
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [compact, setCompact] = useState(false);
   const [open, setOpen] = useState(Boolean((prefillStartDate && /^\d{4}-\d{2}-\d{2}$/.test(prefillStartDate)) || (prefillCustomerId&&customers.some(c=>c.id===prefillCustomerId))));
@@ -168,6 +178,12 @@ export default function Bookings({ rows, customers, equipment, today, prefillCus
           <p role="status" className="text-sm font-semibold text-gray-800 dark:text-gray-200">{w("found", { found: filtered.length, total: rows.length })}</p>
           <p className="mt-1 hidden text-xs text-gray-500 sm:block">{w("dateNotice")}</p>
         </div>
+        <div role="group" aria-label={w("displayMode")} className="inline-flex rounded-xl border border-gray-200 bg-white p-0.5 dark:border-gray-700 dark:bg-gray-900">
+          {(["cards", "list"] as const).map(mode => (
+            <Button key={mode} size="sm" variant={layout === mode ? "default" : "ghost"} type="button"
+              aria-pressed={layout === mode} onClick={() => changeLayout(mode)}>{w(mode)}</Button>
+          ))}
+        </div>
         <label className="flex items-center gap-2 text-xs text-gray-500">
           {w("perPage")}
           <select aria-label={w("perPage")} className={selectClasses} value={pageSize}
@@ -183,6 +199,20 @@ export default function Bookings({ rows, customers, equipment, today, prefillCus
           <p className="mt-2 text-sm text-gray-500">{t("layout.emptyHint")}</p>
           {rows.length > 0 && <Button type="button" variant="outline" className="mt-5" onClick={reset}>{t("layout.reset")}</Button>}
         </div>
+      ) : layout === "list" ? (
+        <ul className="divide-y divide-gray-200 overflow-hidden rounded-xl border border-gray-200 bg-white dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-900">
+          {shown.map(row => (
+            <li key={row.id}>
+              <button type="button" onClick={() => setSelectedId(row.id)}
+                className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2.5 text-start hover:bg-brand-50 focus-visible:outline-offset-[-2px] dark:hover:bg-gray-800 sm:px-4">
+                <span className="truncate text-sm font-semibold">{row.customerName}</span>
+                <span className="text-sm font-semibold tabular-nums">{formatBookingMoney(row.total)}</span>
+                <span className="text-xs text-gray-600 dark:text-gray-300">{formatBookingDate(row.startDate)} — {formatBookingDate(row.endDate)}</span>
+                <span className="text-end text-xs text-gray-600 dark:text-gray-300">{t(`statuses.${row.status}`)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : (
         <div className={compact ? "space-y-2" : "space-y-3"}>
           {shown.map((row) => <BookingRentalCard key={row.id} row={row} today={today} compact={compact} onOpen={setSelectedId} onEdit={openEdit} />)}
