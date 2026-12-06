@@ -12,7 +12,7 @@ export default function MobileViewport() {
     function update() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        if (viewport!.scale !== 1) return;
+        if (viewport!.scale !== 1 || viewport!.height <= 0) return;
         root.style.setProperty(
           "--mobile-viewport-height",
           `${viewport!.height}px`,

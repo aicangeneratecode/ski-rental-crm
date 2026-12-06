@@ -453,6 +453,8 @@ body {
   max-height: 320px;
 }
 .booking-details-sheet {
+  width: min(100%, 640px);
+  max-width: none;
   overflow: hidden;
 }
 .booking-details-scroll {
@@ -701,5 +703,39 @@ body {
   .booking-form-actions {
     display: flex;
     padding-block: 8px;
+  }
+}
+
+/* Keep booking panels inside the visible screen, including short landscape screens. */
+@media screen and (max-width: 639px), screen and (max-height: 500px) and (pointer: coarse) {
+  .booking-details-sheet[data-slot="sheet-content"],
+  .booking-form-dialog[data-slot="dialog-content"] {
+    position: fixed;
+    inset-inline: 0;
+    top: var(--mobile-viewport-top, 0px);
+    bottom: auto;
+    width: auto;
+    max-width: none;
+    height: 100vh;
+    height: var(--mobile-viewport-height, 100dvh);
+    max-height: none;
+    margin: 0;
+    z-index: 101;
+    background-color: var(--tr-surface);
+    animation: none;
+    transform: none;
+    translate: none;
+  }
+
+  /* One scroll surface keeps both the content and actions reachable at any height. */
+  .booking-details-sheet[data-slot="sheet-content"] {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  }
+  .booking-details-sheet .booking-details-scroll {
+    margin-block: 16px;
+    overflow: visible;
   }
 }

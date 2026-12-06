@@ -194,7 +194,6 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
     >
       <SheetContent
         side="right"
-        style={{ width: "min(100vw, 640px)", maxWidth: "none" }}
         className="booking-details-sheet border-[#e9e6e1] dark:border-[#313337] dark:bg-[#1b1e21]"
       >
         <SheetHeader>
