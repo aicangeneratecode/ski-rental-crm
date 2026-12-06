@@ -91,14 +91,14 @@ export default function TodayDashboard({ rows, today }: Props) {
   }
 
   return (
-    <div className="space-y-7 text-gray-900 dark:text-gray-100">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-3 sm:space-y-7 text-gray-900 dark:text-gray-100">
+      <header className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
         <div>
           <p className="text-sm text-gray-500">
-            {formatBookingDate(today)} · Europe/Belgrade
+            {formatBookingDate(today)} <span className="hidden sm:inline">· Europe/Belgrade</span>
           </p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{t("title")}</h1>
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mt-2 hidden text-sm text-gray-500 sm:block">
             {t("description")}
           </p>
         </div>
@@ -118,7 +118,7 @@ export default function TodayDashboard({ rows, today }: Props) {
         </div>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="hidden gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-4">
         {kinds.map((kind) => (
           <button
             key={kind}
@@ -141,13 +141,25 @@ export default function TodayDashboard({ rows, today }: Props) {
         ))}
       </div>
 
-      <p className="text-xs leading-5 text-gray-500">
+      <p className="hidden text-xs leading-5 text-gray-500 sm:block">
         {t("refreshHint")}
       </p>
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-2 sm:gap-3">
+        <select
+          aria-label={t("taskFilter")}
+          value={filter}
+          onChange={event => setFilter(event.target.value as TodayKind | "all")}
+          className="w-full rounded-xl border border-gray-200 bg-white px-3 text-sm font-medium dark:border-gray-700 dark:bg-gray-900 sm:hidden"
+        >
+          <option value="all">{t("all")} · {tasks.length}</option>
+          {kinds.map(kind => (
+            <option key={kind} value={kind}>{t(kind)} · {tasks.filter(task => task.kind === kind).length}</option>
+          ))}
+        </select>
         <Button
           type="button"
+          className="hidden sm:inline-flex"
           variant={filter === "all" ? "default" : "outline"}
           aria-pressed={filter === "all"}
           onClick={() => setFilter("all")}
@@ -177,9 +189,9 @@ export default function TodayDashboard({ rows, today }: Props) {
           {visible.map(({ row, kind }) => (
             <article
               key={row.id}
-              className="topride-surface rounded-2xl border p-4 sm:p-5"
+              className="topride-surface rounded-xl border p-3 sm:rounded-2xl sm:p-5"
             >
-              <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-4">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
@@ -192,7 +204,7 @@ export default function TodayDashboard({ rows, today }: Props) {
                     </span>
                   </div>
 
-                  <h2 className="mt-3 break-words font-semibold">
+                  <h2 className="mt-1 break-words font-semibold sm:mt-3">
                     {row.customerName}
                   </h2>
                   <a
@@ -213,7 +225,7 @@ export default function TodayDashboard({ rows, today }: Props) {
                 </Button>
               </div>
 
-              <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+              <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-t border-gray-100 pt-2 text-sm dark:border-gray-800 sm:mt-4 sm:grid-cols-2 sm:gap-3 sm:border-0 sm:pt-0">
                 <div>
                   <p className="text-xs text-gray-500">{t("period")}</p>
                   <p className="mt-1">
@@ -222,7 +234,7 @@ export default function TodayDashboard({ rows, today }: Props) {
                     {formatBookingDate(row.endDate)}
                   </p>
                 </div>
-                <div className="sm:text-end">
+                <div className="text-end">
                   <p className="text-xs text-gray-500">{t("total")}</p>
                   <p className="mt-1 font-semibold">
                     {formatBookingMoney(row.total)}
@@ -230,7 +242,7 @@ export default function TodayDashboard({ rows, today }: Props) {
                 </div>
               </div>
 
-              <p className="mt-3 break-words text-sm text-gray-500">
+              <p className="mt-2 line-clamp-2 break-words text-xs text-gray-500 sm:mt-3 sm:line-clamp-none sm:text-sm">
                 {row.items.map((item) => `${item.code} · ${item.name}`).join(", ")}
               </p>
 
@@ -240,7 +252,7 @@ export default function TodayDashboard({ rows, today }: Props) {
                 </p>
               )}
 
-              <div className="mt-4">
+              <div className="mt-2 sm:mt-4">
                 <BookingActions
                   key={`${row.id}-${row.version}`}
                   booking={row}
