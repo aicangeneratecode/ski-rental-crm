@@ -739,3 +739,63 @@ body {
     overflow: visible;
   }
 }
+
+@media screen and (max-width: 639px) {
+  .topride-header {
+    min-height: 52px;
+    padding-block: max(4px, env(safe-area-inset-top)) 4px;
+  }
+  .topride-shell {
+    padding: 12px 10px max(20px, env(safe-area-inset-bottom));
+  }
+  .topride-shell :is(.space-y-5, .space-y-6, .space-y-8) > :not(:last-child) {
+    margin-block-end: 12px;
+  }
+  .topride-shell h1 {
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+  .topride-shell .topride-kpi {
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+  .topride-shell .topride-kpi strong {
+    margin-top: 2px;
+    font-size: 1.25rem;
+  }
+  .rentals-workspace > header {
+    gap: 8px;
+  }
+  .rentals-workspace > header > div:last-child {
+    gap: 4px;
+  }
+  .rentals-workspace > header :is(button, a) {
+    padding-inline: 8px;
+    font-size: .8125rem;
+  }
+  .rental-card > div:first-child > div {
+    padding: 8px 12px;
+    gap: 3px;
+  }
+  .rental-card > div:first-child > div:last-child {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 3px 8px;
+    background: var(--tr-surface);
+  }
+  .rental-card [role="meter"] {
+    grid-column: 1 / -1;
+    height: 3px;
+  }
+  .rental-card > div:first-child > div:last-child > * {
+    margin-block: 0;
+  }
+  .rental-card > div:last-child {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .booking-form-header, .booking-form-scroll {
+    padding-inline: 12px;
+  }
+}

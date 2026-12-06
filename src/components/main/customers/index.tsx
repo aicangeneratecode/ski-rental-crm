@@ -74,9 +74,9 @@ export default function Customers({ rows }: CustomersProps) {
     <div className="space-y-5 text-gray-900 dark:text-gray-100">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.19em] text-brand-600 dark:text-brand-400">TOP RIDE / CUSTOMERS</p>
+          <p className="hidden sm:block mb-2 text-[11px] font-bold uppercase tracking-[0.19em] text-brand-600 dark:text-brand-400">TOP RIDE / CUSTOMERS</p>
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{t("title")}</h1>
-          <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{w("subtitle")}</p>
+          <p className="hidden sm:block mt-2 text-sm text-gray-500 dark:text-gray-400">{w("subtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" size="sm" variant="outline" disabled={refreshing} onClick={refresh}>

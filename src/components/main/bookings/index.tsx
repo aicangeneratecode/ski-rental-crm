@@ -31,6 +31,7 @@ export default function Bookings({ rows, customers, equipment, today, prefillCus
   const [filters, setFilters] = useState<RentalFilters>(defaultFilters);
   const [pageSize, setPageSize] = useState(20);
   const [page, setPage] = useState(1);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [compact, setCompact] = useState(false);
   const [open, setOpen] = useState(Boolean((prefillStartDate && /^\d{4}-\d{2}-\d{2}$/.test(prefillStartDate)) || (prefillCustomerId&&customers.some(c=>c.id===prefillCustomerId))));
   const [saved, setSaved] = useState(false);
@@ -70,12 +71,12 @@ export default function Bookings({ rows, customers, equipment, today, prefillCus
   }
 
   return (
-    <div className="space-y-6 text-gray-900 dark:text-gray-100">
+    <div className="rentals-workspace space-y-6 text-gray-900 dark:text-gray-100">
       <header className="flex flex-wrap items-start justify-between gap-5">
         <div>
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-600 dark:text-brand-400">TOP RIDE / RENTALS</p>
+          <p className="mb-2 hidden sm:block text-[11px] font-bold uppercase tracking-[0.18em] text-brand-600 dark:text-brand-400">TOP RIDE / RENTALS</p>
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{w("title")}</h1>
-          <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{w("subtitle")}</p>
+          <p className="mt-2 hidden sm:block text-sm text-gray-500 dark:text-gray-400">{w("subtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" disabled={refreshing} onClick={refresh}>{w(refreshing ? "refreshing" : "refresh")}</Button>
@@ -87,7 +88,7 @@ export default function Bookings({ rows, customers, equipment, today, prefillCus
       {!canCreate && <p role="note" className="text-sm text-amber-700 dark:text-amber-400">{t("setupHint")}</p>}
       {saved && <p role="status" className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">{t("saved")}</p>}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="hidden grid-cols-2 gap-3 sm:grid lg:grid-cols-5">
         <button type="button" aria-pressed={filters.view === "all"} onClick={() => setFilter("view", "all")}
           className={`rounded-2xl border p-4 text-start shadow-theme-xs transition-colors hover:border-brand-300 dark:hover:border-brand-700 ${filters.view === "all" ? "border-brand-400 bg-brand-50 dark:border-brand-700 dark:bg-brand-500/10" : "border-gray-200 bg-white dark:border-gray-800 dark:bg-[#1b1e21]"}`}>
           <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{w("metrics.all")}</span>
@@ -103,7 +104,15 @@ export default function Bookings({ rows, customers, equipment, today, prefillCus
       </div>
 
       <section aria-label={w("controls")} className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-[#1b1e21]">
-        <div className="flex gap-1 overflow-x-auto border-b border-gray-100 p-3 dark:border-gray-800">
+        <div className="flex items-center gap-2 px-3 pt-2 sm:hidden">
+          <select aria-label={w("controls")} value={filters.view} onChange={event => setFilter("view", event.target.value as RentalView)} className={`${selectClasses} min-w-0 flex-1`}>
+            {views.map(view => <option key={view} value={view}>{w(`views.${view}`)} · {counts[view]}</option>)}
+          </select>
+          <Button type="button" size="sm" variant="outline" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+            {w("mobileFilters")}{(filters.from || filters.to || filters.balanceOnly || filters.sort !== defaultFilters.sort) && " •"}
+          </Button>
+        </div>
+        <div className="hidden gap-1 overflow-x-auto sm:flex border-b border-gray-100 p-3 dark:border-gray-800">
           {views.map((view) => (
             <button key={view} type="button" aria-pressed={filters.view === view}
               onClick={() => setFilter("view", view)}
@@ -114,20 +123,20 @@ export default function Bookings({ rows, customers, equipment, today, prefillCus
           ))}
         </div>
 
-        <div className="grid gap-3 p-4 md:grid-cols-[minmax(240px,1fr)_minmax(190px,230px)_auto] md:items-end">
+        <div className="grid gap-2 p-3 sm:gap-3 sm:p-4 md:grid-cols-[minmax(240px,1fr)_minmax(190px,230px)_auto] md:items-end">
           <div>
-            <label htmlFor="rental-search" className="mb-1.5 block text-xs font-semibold text-gray-500 dark:text-gray-400">{w("searchLabel")}</label>
+            <label htmlFor="rental-search" className="sr-only sm:not-sr-only sm:mb-1.5 sm:block text-xs font-semibold text-gray-500 dark:text-gray-400">{w("searchLabel")}</label>
             <Input id="rental-search" value={filters.query} onChange={(event) => setFilter("query", event.target.value)}
               placeholder={t("layout.search")} autoComplete="off" />
           </div>
-          <div>
+          <div className={filtersOpen ? "" : "hidden sm:block"}>
             <label htmlFor="rental-sort" className="mb-1.5 block text-xs font-semibold text-gray-500 dark:text-gray-400">{w("sortLabel")}</label>
             <select id="rental-sort" value={filters.sort} onChange={(event) => setFilter("sort", event.target.value as RentalSort)}
               className={`${selectClasses} w-full`}>
               {sortOptions.map((option) => <option key={option} value={option}>{w(`sort.${option}`)}</option>)}
             </select>
           </div>
-          <div className="flex items-center justify-start gap-2">
+          <div className={`${filtersOpen ? "flex" : "hidden sm:flex"} items-center justify-start gap-2`}>
             <button type="button" aria-pressed={!compact} onClick={() => setCompact(false)}
               className={`${selectClasses} px-3 ${!compact ? "border-brand-400 text-brand-700 dark:text-brand-400" : ""}`}>{w("comfortable")}</button>
             <button type="button" aria-pressed={compact} onClick={() => setCompact(true)}
@@ -135,7 +144,7 @@ export default function Bookings({ rows, customers, equipment, today, prefillCus
           </div>
         </div>
 
-        <div className="flex flex-wrap items-end gap-3 border-t border-gray-100 px-4 py-3 dark:border-gray-800">
+        <div className={`${filtersOpen ? "flex" : "hidden sm:flex"} flex-wrap items-end gap-3 border-t border-gray-100 px-4 py-3 dark:border-gray-800`}>
           <div className="min-w-[145px] flex-1 sm:max-w-56">
             <label htmlFor="rental-from" className="mb-1.5 block text-xs text-gray-500">{t("layout.from")}</label>
             <RentalDatePicker id="rental-from" label={t("layout.from")} value={filters.from} invalid={invalidDates} onChange={(value) => setFilter("from", value)} />
@@ -157,7 +166,7 @@ export default function Bookings({ rows, customers, equipment, today, prefillCus
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p role="status" className="text-sm font-semibold text-gray-800 dark:text-gray-200">{w("found", { found: filtered.length, total: rows.length })}</p>
-          <p className="mt-1 text-xs text-gray-500">{w("dateNotice")}</p>
+          <p className="mt-1 hidden text-xs text-gray-500 sm:block">{w("dateNotice")}</p>
         </div>
         <label className="flex items-center gap-2 text-xs text-gray-500">
           {w("perPage")}

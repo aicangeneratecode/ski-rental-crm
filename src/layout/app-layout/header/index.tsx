@@ -15,7 +15,7 @@ export default function AppHeader() {
         <div className="hidden h-7 w-px bg-gray-200 dark:bg-gray-800 sm:block" />
         <div className="min-w-0">
           <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand-600 dark:text-brand-400">TOP RIDE / CRM</p>
-          <p className="truncate text-sm font-semibold tracking-tight text-gray-900 dark:text-gray-100">{t("subtitle")}</p>
+          <p className="hidden sm:block truncate text-sm font-semibold tracking-tight text-gray-900 dark:text-gray-100">{t("subtitle")}</p>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">

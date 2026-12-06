@@ -39,7 +39,7 @@ export default function SettingsPanel({
   return (
     <main className="space-y-5 text-gray-900 dark:text-gray-100">
       <header>
-        <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-600 dark:text-brand-400">TOP RIDE / SETTINGS</p>
+        <p className="hidden sm:block mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-600 dark:text-brand-400">TOP RIDE / SETTINGS</p>
         <p className="text-sm text-gray-500 dark:text-gray-400">{t("description")}</p>
       </header>
       <nav aria-label={t("title")} className="flex flex-wrap gap-2">

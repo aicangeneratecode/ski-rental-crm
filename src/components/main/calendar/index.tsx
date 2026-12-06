@@ -106,9 +106,9 @@ export default function RentalCalendar({ rentals, inventory, today }: Props) {
     <div className="space-y-5 text-gray-900 dark:text-gray-100">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.2em] text-brand-600 dark:text-brand-400">TOP RIDE / CALENDAR</p>
+          <p className="hidden sm:block mb-2 text-[11px] font-bold uppercase tracking-[0.2em] text-brand-600 dark:text-brand-400">TOP RIDE / CALENDAR</p>
           <h1 className="text-3xl font-extrabold tracking-tight">{calendarT("title")}</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{t("subtitle")}</p>
+          <p className="hidden sm:block mt-1 text-sm text-gray-500 dark:text-gray-400">{t("subtitle")}</p>
         </div>
         <div role="group" aria-label={t("displayType")} className="flex max-w-full flex-wrap gap-1 rounded-xl border border-gray-200 bg-white p-1 dark:border-gray-700 dark:bg-[#1b1e21]">
           {panes.map((value) => (
