@@ -27,7 +27,7 @@ export default function TariffEditor({ row, onSaved }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const rate = manual ? null : Number(value);
-  const valid = manual || (value.trim() !== "" && Number.isInteger(rate) && Number(rate) >= 0 && Number(rate) <= 1_000_000);
+  const valid = (manual || (value.trim() !== "" && Number.isInteger(rate) && Number(rate) >= 0 && Number(rate) <= 1_000_000)) && (!hasStockLimit || (stockLimit.trim() !== "" && Number.isInteger(Number(stockLimit)) && Number(stockLimit) >= 0 && Number(stockLimit) <= 999));
   const changed = rate !== row.rate || (applyToReady && !manual) || (hasStockLimit && Number(stockLimit) !== row.stockLimit);
 
   async function submit() {
