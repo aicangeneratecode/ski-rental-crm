@@ -44,12 +44,12 @@ export default function EquipmentTable({
     () => [
       { accessorKey: "code", header: t("fields.code") },
       { accessorKey: "name", header: t("fields.name") },
+      { accessorKey: "size", header: t("fields.size") },
       {
         accessorKey: "tariff",
         header: t("fields.tariff"),
         cell: (info) => t(`tariffs.${info.row.original.tariff}`),
       },
-      { accessorKey: "size", header: t("fields.size") },
       {
         accessorKey: "dailyRate",
         header: t("rateColumn"),

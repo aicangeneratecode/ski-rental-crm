@@ -501,7 +501,7 @@ export default function BookingForm({
                               type="button"
                               key={part}
                               onClick={() => {
-                                setCategory(kitPartCategory(part));
+                                setCategory(kitPartCategory(part, kit));
                                 setSearch("");
                               }}
                               className={

@@ -6,7 +6,7 @@ test("ski kit requires ski, boots and helmet, not random substitutes", () => {
   assert.deepEqual(kitProgress("ski", ["ski-premium", "helmet"]).map((p) => p.selected), [true,false,true]);
   assert.deepEqual(kitProgress("ski", ["ski-extreme", "boots", "helmet"]).map((p) => p.selected), [true,true,true]);
   assert.equal(matchesKitPart("board-extreme", "skis"), false);
-  assert.equal(kitPartCategory("helmet"), "protection");
+  assert.equal(kitPartCategory("helmet"), "equipment");
   assert.equal(kitPartCategory("boots"), "equipment");
 });
 

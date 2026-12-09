@@ -464,6 +464,8 @@
       "boards": "Сноуборды",
       "equipment": "Экипировка",
       "clothes": "Одежда",
+      "ski-boots": "Лыжные ботинки",
+      "snowboard-boots": "Сноубордические ботинки",
       "protection": "Защита"
     },
     "discountType": "Способ скидки",
@@ -759,6 +761,8 @@
       "boards": "Сноуборды",
       "equipment": "Экипировка",
       "clothes": "Одежда",
+      "ski-boots": "Лыжные ботинки",
+      "snowboard-boots": "Сноубордические ботинки",
       "protection": "Защита"
     },
     "tariffs": {
@@ -766,7 +770,9 @@
       "ski-extreme": "Лыжи · Extreme",
       "board-premium": "Сноуборд · Premium",
       "board-extreme": "Сноуборд · Extreme",
-      "boots": "Ботинки",
+      "ski-boots": "Лыжные ботинки",
+      "snowboard-boots": "Сноубордические ботинки",
+      "boots": "Ботинки (тип не указан)",
       "goggles": "Маска",
       "goggles-premium": "Маска · Premium",
       "poles": "Лыжные палки",

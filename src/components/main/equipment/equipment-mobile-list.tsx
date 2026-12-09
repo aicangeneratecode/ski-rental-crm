@@ -13,7 +13,7 @@ interface Props {
   sort: EquipmentSort;
   onSort: (key: EquipmentSortKey) => void;
 }
-const sortKeys = ["name", "tariff", "size", "dailyRate", "status"] as const;
+const sortKeys = ["name", "size", "tariff", "dailyRate", "status"] as const;
 export default function EquipmentMobileList({
   rows,
   onEdit,
@@ -62,17 +62,9 @@ export default function EquipmentMobileList({
             {item.name}
           </h3>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            {t(`tariffs.${item.tariff}`)}
+            {item.size || "—"} · {t(`tariffs.${item.tariff}`)}
           </p>
           <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-            <div>
-              <dt className="text-xs text-gray-500 dark:text-gray-400">
-                {t("fields.size")}
-              </dt>
-              <dd className="mt-1 font-semibold break-words">
-                {item.size || "—"}
-              </dd>
-            </div>
             <div>
               <dt className="text-xs text-gray-500 dark:text-gray-400">
                 {t("rateColumn")}

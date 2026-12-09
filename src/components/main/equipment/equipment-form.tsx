@@ -124,7 +124,10 @@ export default function EquipmentForm({
                       label: t(`tariffs.${v.code}`),
                     }))}
                     onChange={(value) => {
+                      const bootTypes = ["boots", "ski-boots", "snowboard-boots"];
+                      const reclassifyingBoots = item && bootTypes.includes(field.value) && bootTypes.includes(value);
                       field.onChange(value);
+                      if (reclassifyingBoots) return;
                       if (!item)
                         setValue(
                           "pooled",
