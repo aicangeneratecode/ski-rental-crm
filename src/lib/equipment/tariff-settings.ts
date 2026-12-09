@@ -36,7 +36,7 @@ export async function readTariffRates(): Promise<TariffRateRow[]> {
     rate: byCode.get(item.code)?.rate ?? (byCode.has(item.code) ? null : item.rate),
     stockLimit: byCode.get(item.code)?.stockLimit ?? (["protection-top", "protection-bottom", "kneepads"].includes(item.code) ? 4 : null),
     version: byCode.get(item.code)?.version ?? 0,
-    custom: byCode.has(item.code),
+    custom: byCode.has(item.code) && byCode.get(item.code)?.rate !== item.rate,
   }));
 }
 
