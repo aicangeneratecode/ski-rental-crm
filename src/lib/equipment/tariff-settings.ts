@@ -9,12 +9,14 @@ export const rateInputSchema = z.object({
   rate: z.union([z.number().int().min(0).max(1_000_000), z.null()]),
   version: z.number().int().nonnegative(),
   applyToReady: z.boolean().default(false),
+  stockLimit: z.number().int().min(0).max(999).nullable().optional(),
 }).refine(v => !(v.applyToReady && v.rate === null));
 
 export type TariffRateRow = {
   code: TariffCode;
   category: (typeof tariffs)[number]["category"];
   rate: number | null;
+  stockLimit: number | null;
   version: number;
   custom: boolean;
 };
@@ -26,12 +28,13 @@ export class TariffUpdateError extends Error {
 
 export async function readTariffRates(): Promise<TariffRateRow[]> {
   const saved = await getDb().tariffRate.findMany({
-    select: { code: true, rate: true, version: true },
+    select: { code: true, rate: true, stockLimit: true, version: true },
   });
   const byCode = new Map(saved.map(item => [item.code, item]));
   return tariffs.map(item => ({
     code: item.code, category: item.category,
     rate: byCode.get(item.code)?.rate ?? (byCode.has(item.code) ? null : item.rate),
+    stockLimit: byCode.get(item.code)?.stockLimit ?? (["protection-top", "protection-bottom", "kneepads"].includes(item.code) ? 4 : null),
     version: byCode.get(item.code)?.version ?? 0,
     custom: byCode.has(item.code),
   }));
@@ -51,7 +54,7 @@ export async function updateTariffRate(
       return await getDb().$transaction(async tx => {
         const previous = await tx.tariffRate.findUnique({
           where: { code: input.code },
-          select: { rate: true, version: true },
+          select: { rate: true, stockLimit: true, version: true },
         });
         if ((previous?.version ?? 0) !== input.version) {
           throw new TariffUpdateError("conflict");
@@ -59,11 +62,11 @@ export async function updateTariffRate(
         if (previous) {
           const updated = await tx.tariffRate.updateMany({
             where: { code: input.code, version: input.version },
-            data: { rate: input.rate, version: { increment: 1 } },
+            data: { rate: input.rate, ...(input.stockLimit !== undefined ? { stockLimit: input.stockLimit } : {}), version: { increment: 1 } },
           });
           if (updated.count !== 1) throw new TariffUpdateError("conflict");
         } else {
-          await tx.tariffRate.create({ data: { code: input.code, rate: input.rate } });
+          await tx.tariffRate.create({ data: { code: input.code, rate: input.rate, stockLimit: input.stockLimit ?? null } });
         }
         let affected = 0;
         if (input.applyToReady && input.rate !== null) {
