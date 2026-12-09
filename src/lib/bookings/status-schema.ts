@@ -4,6 +4,8 @@ export const changeBookingStatusSchema = z.object({
   id: z.uuid(),
   version: z.number().int().positive(),
   action: z.enum(["issue", "return", "cancel"]),
+  debt: z.number().int().min(0).max(2147483647).default(0),
+  method: z.enum(["CASH", "CARD", "TRANSFER"]).default("CASH"),
   reason: z.string().trim().max(500).default(""),
 });
 

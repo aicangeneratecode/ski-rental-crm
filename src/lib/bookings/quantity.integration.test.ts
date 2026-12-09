@@ -182,6 +182,7 @@ test(
       );
     } finally {
       if (ids.length) {
+        await db.payment.deleteMany({ where: { bookingId: { in: ids } } });
         await db.equipmentMaintenance.deleteMany({
           where: { bookingId: { in: ids } },
         });

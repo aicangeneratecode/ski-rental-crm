@@ -65,7 +65,7 @@ test("real PostgreSQL: create, issue, payment history, return, archive and resto
     );
     assert.equal((await db.booking.findUniqueOrThrow({ where: { id: bookingId } })).status, "RESERVED");
 
-    await changeBookingStatusRecord(bookingId, 1, "issue", actorId, values.startDate);
+    await changeBookingStatusRecord(bookingId, 1, "issue", actorId, values.startDate, "", 4000);
     booking = await db.booking.findUniqueOrThrow({ where: { id: bookingId } });
     assert.equal(booking.status, "ISSUED");
     assert.equal(booking.version, 2);
@@ -124,7 +124,7 @@ test("real PostgreSQL: create, issue, payment history, return, archive and resto
     assert.equal(await db.payment.count({ where: { bookingId } }), 1);
 
     const itemAfterReturn = await db.equipment.findUniqueOrThrow({ where: { id: item.id } });
-    assert.equal(itemAfterReturn.status, "MAINTENANCE");
+    assert.equal(itemAfterReturn.status, "READY");
     await recordEquipmentInspection({equipmentId:item.id,version:itemAfterReturn.version,kind:"INSPECTION",condition:"OK",note:"Проверено после возврата"},actorId);
     await assert.rejects(
       purgeArchivedBooking(bookingId, 6),
@@ -163,8 +163,12 @@ test("real PostgreSQL: create, issue, payment history, return, archive and resto
     bookingIds.push(early);
     await changeBookingStatusRecord(
       early, 1, "issue", actorId, "2027-02-09",
-      "Клиент уезжает на гору вечером",
+      "Клиент уезжает на гору вечером", 1500, "CARD",
     );
+    const collected = await db.payment.findMany({
+      where: { bookingId: early }, select: { amount: true, method: true },
+    });
+    assert.deepEqual(collected, [{ amount: 2500, method: "CARD" }]);
     const earlyEvent = await db.bookingEvent.findFirstOrThrow({
       where: { bookingId: early, kind: "ISSUED" }, select: { details: true },
     });

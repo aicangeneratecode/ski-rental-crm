@@ -120,7 +120,7 @@ test("real PostgreSQL: modify reservation, swap equipment, extend issued rental,
     assert.equal((await db.booking.findUniqueOrThrow({ where: { id: mainId } })).version, 3);
 
     await changeBookingStatusRecord(reservedOther, 1, "cancel", actorId, "2027-03-10");
-    await changeBookingStatusRecord(mainId, 3, "issue", actorId, "2027-03-10");
+    await changeBookingStatusRecord(mainId, 3, "issue", actorId, "2027-03-10", "", 5500);
 
     await assert.rejects(
       updateBookingRecord({

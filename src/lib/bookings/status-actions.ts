@@ -18,14 +18,14 @@ export async function changeBookingStatus(input: unknown): Promise<StatusResult>
 
   try {
     const { id, version, action, reason } = parsed.data;
-    await changeBookingStatusRecord(id, version, action, session.user.id, undefined, reason);
+    await changeBookingStatusRecord(id, version, action, session.user.id, undefined, reason, parsed.data.debt, parsed.data.method);
   } catch (error) {
     if (error instanceof StatusChangeError) return { ok: false, error: error.code };
     logDatabaseError("changeBookingStatus", error);
     return { ok: false, error: classifyDatabaseError(error) };
   }
 
-  for (const path of ["/bookings", "/customers", "/equipment", "/calendar", "/"]) {
+  for (const path of ["/bookings", "/customers", "/equipment", "/calendar", "/reports", "/reports/ledger", `/bookings/${parsed.data.id}`, "/"]) {
     revalidatePath(path);
   }
   return { ok: true };

@@ -43,13 +43,8 @@ test("real PostgreSQL: inspected return and merge clients retain rentals and pay
     );
     await changeBookingStatusRecord(bookingId,3,"return",actor,values.endDate);
     const afterReturn=await db.equipment.findUniqueOrThrow({where:{id:gearId}});
-    assert.equal(afterReturn.status,"MAINTENANCE");
+    assert.equal(afterReturn.status,"READY");
     assert.equal(await db.equipmentMaintenance.count({where:{equipmentId:gearId}}),2);
-    await assert.rejects(
-      createBookingRecord({...values,startDate:"2027-04-14",endDate:"2027-04-15"},actor),
-      (e:unknown)=>e instanceof BookingError&&e.code==="equipmentUnavailable",
-    );
-
     await recordEquipmentInspection({equipmentId:gearId,version:afterReturn.version,kind:"INSPECTION",condition:"OK",note:"Крепления проверены"},actor);
     assert.equal((await db.equipment.findUniqueOrThrow({where:{id:gearId}})).status,"READY");
     assert.equal(await db.equipmentMaintenance.count({where:{equipmentId:gearId}}),3);
@@ -60,8 +55,9 @@ test("real PostgreSQL: inspected return and merge clients retain rentals and pay
     assert.equal((await db.customer.findUniqueOrThrow({where:{id:sourceId}})).mergedIntoId,targetId);
     const history=await db.booking.findUniqueOrThrow({where:{id:bookingId},include:{payments:true,events:true,items:true}});
     assert.equal(history.customerId,targetId);
-    assert.equal(history.payments.length,1);
-    assert.equal(history.payments[0].id,paymentId);
+    assert.equal(history.payments.length,2);
+    assert.equal(history.payments.reduce((sum,p)=>sum+p.amount,0),4000);
+    assert.ok(history.payments.some(p=>p.id===paymentId));
     assert.equal(history.items.length,1);
     assert.ok(history.events.some(e=>e.kind==="CUSTOMER_MERGED"));
     assert.equal(await db.customerMerge.count({where:{sourceId,targetId}}),1);

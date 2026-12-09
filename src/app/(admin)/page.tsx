@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-async function loadRows(today: string): Promise<BookingRow[]> {
+async function loadRows(today: string): Promise<(BookingRow & { netPaid: number })[]> {
   const day = new Date(`${today}T00:00:00.000Z`);
 
   const bookings = await getDb().booking.findMany({
@@ -46,6 +46,7 @@ async function loadRows(today: string): Promise<BookingRow[]> {
       subtotal: true,
       discountAmount: true,
       total: true,
+      payments: { select: { amount: true, kind: true } },
       notes: true,
       customer: {
         select: {
@@ -85,6 +86,7 @@ async function loadRows(today: string): Promise<BookingRow[]> {
     subtotal: booking.subtotal,
     discountAmount: booking.discountAmount,
     total: booking.total,
+    netPaid: booking.payments.reduce((sum, p) => sum + (p.kind === "PAYMENT" ? p.amount : -p.amount), 0),
     notes: booking.notes,
     items: booking.items.map((item) => ({
       id: item.id,

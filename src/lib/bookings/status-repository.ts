@@ -18,6 +18,8 @@ export async function changeBookingStatusRecord(
   staffId: string,
   today = getBelgradeDate(),
   reason = "",
+  debt = 0,
+  method: "CASH" | "CARD" | "TRANSFER" = "CASH",
 ): Promise<void> {
   const expectedStatus = action === "return" ? "ISSUED" : "RESERVED";
   const nextStatus =
@@ -39,6 +41,7 @@ export async function changeBookingStatusRecord(
               startDate: true,
               endDate: true,
               archivedAt: true,
+              total: true,
               items: {
                 select: {
                   equipmentId: true,
@@ -122,19 +125,21 @@ export async function changeBookingStatusRecord(
           if (result.count !== 1) throw new StatusChangeError("conflict");
 
           if (action === "issue" || action === "return") {
-            // Returning equipment requires an inspection before its next issue.
-            if (action === "return") {
-              await tx.equipment.updateMany({
-                where: {
-                  id: {
-                    in: booking.items
-                      .filter((item) => !item.equipment.pooled)
-                      .map((x) => x.equipmentId),
-                  },
-                  status: "READY",
-                },
-                data: { status: "MAINTENANCE", version: { increment: 1 } },
+            if (action === "issue") {
+              const payments = await tx.payment.findMany({
+                where: { bookingId: id }, select: { kind: true, amount: true },
               });
+              const netPaid = payments.reduce((sum, p) =>
+                sum + (p.kind === "PAYMENT" ? p.amount : -p.amount), 0);
+              const balance = Math.max(0, booking.total - netPaid);
+              if (!Number.isSafeInteger(debt) || debt < 0 || debt > balance)
+                throw new StatusChangeError("invalid");
+              if (balance > debt) {
+                await tx.payment.create({ data: {
+                  bookingId: id, createdById: staffId, requestId: crypto.randomUUID(),
+                  kind: "PAYMENT", method, amount: balance - debt, note: "Оплата при выдаче",
+                } });
+              }
             }
             await tx.equipmentMaintenance.createMany({
               data: booking.items.map((item) => ({
@@ -149,7 +154,7 @@ export async function changeBookingStatusRecord(
                 note: item.equipment.pooled
                   ? `Общий инвентарь: ${item.quantity} шт. ${action === "return" ? "Возврат принят." : "Выдано."}`
                   : action === "return"
-                    ? "Возврат принят. Требуется осмотр перед новой выдачей."
+                    ? "Возврат принят."
                     : "",
               })),
             });

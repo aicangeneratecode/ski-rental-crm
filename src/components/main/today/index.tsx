@@ -20,7 +20,7 @@ import {
 } from "@/lib/bookings/types";
 
 type Props = {
-  rows: BookingRow[];
+  rows: (BookingRow & { netPaid: number })[];
   today: string;
 };
 

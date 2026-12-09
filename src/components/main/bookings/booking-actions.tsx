@@ -23,10 +23,17 @@ export default function BookingActions({
   booking,
   compact = false,
 }: {
-  booking: BookingRow;
+  booking: BookingRow & { netPaid: number };
   compact?: boolean;
 }) {
   const t = useTranslations("bookings.operations");
+  const paymentsT = useTranslations("payments");
+  const balance = Math.max(0, booking.total - booking.netPaid);
+  const [leaveDebt, setLeaveDebt] = useState(false);
+  const [debtText, setDebtText] = useState("");
+  const [method, setMethod] = useState<"CASH" | "CARD" | "TRANSFER">("CASH");
+  const debt = leaveDebt ? Number(debtText) : 0;
+  const validDebt = !leaveDebt || (Number.isSafeInteger(debt) && debt > 0 && debt <= balance);
   const router = useRouter();
 
   const [selected, setSelected] = useState<BookingAction | null>(null);
@@ -56,6 +63,8 @@ export default function BookingActions({
         id: booking.id,
         version: booking.version,
         action: selected,
+        debt: selected === "issue" ? debt : 0,
+        method,
         reason: selected === "issue" ? earlyReason : "",
       });
 
@@ -90,6 +99,27 @@ export default function BookingActions({
           <p className="text-sm">
             {t(confirmationKeys[selected])}
           </p>
+          {selected === "issue" && balance > 0 && (
+            <div className="grid gap-2 text-sm">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={leaveDebt} onChange={event => setLeaveDebt(event.target.checked)} />
+                {t("leaveDebt")}
+              </label>
+              {leaveDebt && <label>{t("debtAmount")}
+                <input type="number" min={1} max={balance} step={1} value={debtText}
+                  className="mt-1 block w-full rounded-lg border bg-transparent p-2"
+                  onChange={event => setDebtText(event.target.value)} />
+              </label>}
+              {validDebt && balance > debt && <label>{paymentsT("method")}
+                <select className="ms-2 rounded-lg border bg-transparent p-2" value={method}
+                  onChange={event => setMethod(event.target.value as typeof method)}>
+                  {(["CASH", "CARD", "TRANSFER"] as const).map(value =>
+                    <option key={value} value={value}>{paymentsT(`methods.${value}`)}</option>)}
+                </select>
+              </label>}
+              <p aria-live="polite">{validDebt ? t("receiveNow", {amount: balance - debt}) : t("debtRange", {amount: balance})}</p>
+            </div>
+          )}
           {selected === "issue" && (
             <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300">
               {t("earlyReasonLabel")}
@@ -102,7 +132,7 @@ export default function BookingActions({
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              disabled={busy}
+              disabled={busy || (selected === "issue" && !validDebt)}
               onClick={confirm}
             >
               {t(saving ? "pending" : "confirm")}
@@ -129,6 +159,9 @@ export default function BookingActions({
               variant={action === "cancel" ? "outline" : "default"}
               disabled={busy}
               onClick={() => {
+                setLeaveDebt(false);
+                setDebtText("");
+                setMethod("CASH");
                 setSelected(action);
                 setError(null);
               }}
