@@ -92,7 +92,7 @@ export async function createBookingRecord(
 
           const protectionItems = values.items.flatMap((item) => {
             const record = equipment.find((entry) => entry.id === item.equipmentId);
-            return record && record.pooled && ["protection-top", "protection-bottom", "kneepads"].includes(record.tariff)
+            return record && ["protection-top", "protection-bottom", "kneepads"].includes(record.tariff)
               ? [{ tariff: record.tariff, quantity: item.quantity ?? 1 }]
               : [];
           });
@@ -101,8 +101,8 @@ export async function createBookingRecord(
             const limits = await tx.tariffRate.findMany({ where: { code: { in: tariffs } }, select: { code: true, stockLimit: true } });
             const limitByTariff = new Map(tariffs.map((code) => [code, limits.find((row) => row.code === code)?.stockLimit ?? 4]));
             const reservations = await tx.bookingItem.findMany({
-              where: { equipment: { tariff: { in: tariffs } }, booking: { archivedAt: null, status: { in: ["RESERVED", "ISSUED"] }, startDate: { lte: endDate }, endDate: { gte: startDate } } },
-              select: { quantity: true, equipment: { select: { tariff: true } }, booking: { select: { startDate: true, endDate: true } } },
+              where: { equipment: { tariff: { in: tariffs } }, booking: { archivedAt: null, status: { in: ["RESERVED", "ISSUED"] }, OR: [{ startDate: { lte: endDate }, endDate: { gte: startDate } }, { status: "ISSUED", endDate: { lt: startDate } }] } },
+              select: { quantity: true, equipment: { select: { tariff: true } }, booking: { select: { startDate: true, endDate: true, status: true } } },
             });
             const requested = new Map<string, number>();
             for (const item of protectionItems) requested.set(item.tariff, (requested.get(item.tariff) ?? 0) + item.quantity);
@@ -112,7 +112,7 @@ export async function createBookingRecord(
                 const occupied = reservations.reduce((sum, reservation) => {
                   const from = reservation.booking.startDate.getTime();
                   const to = reservation.booking.endDate.getTime();
-                  return sum + (reservation.equipment.tariff === tariff && from <= day && to >= day ? reservation.quantity : 0);
+                  return sum + (reservation.equipment.tariff === tariff && (reservation.booking.status === "ISSUED" && to < startDate.getTime() || from <= day && to >= day) ? reservation.quantity : 0);
                 }, 0);
                 if (occupied + quantity > limit) throw new BookingError("datesUnavailable");
               }
