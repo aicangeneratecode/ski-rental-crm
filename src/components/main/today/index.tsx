@@ -67,6 +67,17 @@ export default function TodayDashboard({ rows, today }: Props) {
         a.row.endDate.localeCompare(b.row.endDate),
     );
 
+  const moneyToCollect = tasks.reduce((sum, task) => {
+    if (task.kind === "missed") return sum;
+    return sum + Math.max(0, task.row.total - task.row.netPaid);
+  }, 0);
+  const pickupBalance = tasks
+    .filter((task) => task.kind === "pickup")
+    .reduce((sum, task) => sum + Math.max(0, task.row.total - task.row.netPaid), 0);
+  const returnBalance = tasks
+    .filter((task) => task.kind === "return" || task.kind === "overdue")
+    .reduce((sum, task) => sum + Math.max(0, task.row.total - task.row.netPaid), 0);
+
   const search = query.trim().toLocaleLowerCase("ru");
 
   const visible = tasks.filter(({ row, kind }) => {
@@ -117,6 +128,26 @@ export default function TodayDashboard({ rows, today }: Props) {
           </Link>
         </div>
       </header>
+
+      <section className="topride-surface rounded-2xl border border-brand-200 bg-brand-50/60 p-4 dark:border-brand-900 dark:bg-brand-950/30 sm:p-5" aria-label={t("moneySummary")}>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium text-gray-600 dark:text-gray-300">{t("moneyToCollect")}</p>
+            <p className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums sm:text-4xl">{formatBookingMoney(moneyToCollect)}</p>
+          </div>
+          <span className="text-xs text-gray-500">{t("moneySummaryHint")}</span>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-brand-200/70 pt-3 text-sm dark:border-brand-900">
+          <div>
+            <p className="text-xs text-gray-500">{t("pickupMoney")}</p>
+            <p className="mt-1 font-semibold tabular-nums">{formatBookingMoney(pickupBalance)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500">{t("returnMoney")}</p>
+            <p className="mt-1 font-semibold tabular-nums">{formatBookingMoney(returnBalance)}</p>
+          </div>
+        </div>
+      </section>
 
       <div className="hidden gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-4">
         {kinds.map((kind) => (
@@ -225,7 +256,7 @@ export default function TodayDashboard({ rows, today }: Props) {
                 </Button>
               </div>
 
-              <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-t border-gray-100 pt-2 text-sm dark:border-gray-800 sm:mt-4 sm:grid-cols-2 sm:gap-3 sm:border-0 sm:pt-0">
+              <div className="mt-2 grid grid-cols-2 gap-3 border-t border-gray-100 pt-2 text-sm dark:border-gray-800 sm:mt-4 sm:gap-4 sm:border-0 sm:pt-0">
                 <div>
                   <p className="text-xs text-gray-500">{t("period")}</p>
                   <p className="mt-1">
@@ -238,6 +269,10 @@ export default function TodayDashboard({ rows, today }: Props) {
                   <p className="text-xs text-gray-500">{t("total")}</p>
                   <p className="mt-1 font-semibold">
                     {formatBookingMoney(row.total)}
+                  </p>
+                  <p className="mt-2 text-xs text-gray-500">{t("balanceDue")}</p>
+                  <p className={`mt-0.5 font-semibold tabular-nums ${Math.max(0, row.total - row.netPaid) > 0 ? "text-amber-700 dark:text-amber-300" : "text-green-700 dark:text-green-400"}`}>
+                    {formatBookingMoney(Math.max(0, row.total - row.netPaid))}
                   </p>
                 </div>
               </div>
