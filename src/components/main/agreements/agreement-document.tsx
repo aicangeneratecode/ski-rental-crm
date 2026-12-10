@@ -125,25 +125,42 @@ export default function AgreementDocument({ booking, fields }: Props) {
         </p>
         <div className="agreement-signatures">
           <p>7. Signatures of the parties:</p>
-          <div className="agreement-signature-grid">
-            <div>
-              <strong>Lessor:</strong>
-              <p>
-                Individual Entrepreneur Grigori Sapozhnikov PR FORTISBP
-                <br />
-                TIN: 114122964
-              </p>
-              <p>Legal Address: Iva Lola Ribara 234, Backa Palanka, Serbia</p>
-              <div className="agreement-signature-line" />
-              (signature)<p>Official Seal</p>
-            </div>
-            <div>
-              <strong>Lessee:</strong>
-              <p>Full Name: {blank}</p>
-              <div className="agreement-signature-line" />
-              (signature)
-            </div>
-          </div>
+          <table className="agreement-signature-table">
+            <tbody>
+              <tr>
+                <td>
+                  <strong className="agreement-signature-heading">Lessor:</strong>
+                  <p>
+                    Individual Entrepreneur Grigori Sapozhnikov PR
+                    <br />
+                    FORTISBP
+                    <br />
+                    TIN: 114122964
+                  </p>
+                  <p>
+                    Legal Address: Iva Lola Ribara 234, Backa Palanka,
+                    <br />
+                    Serbia
+                  </p>
+                  <div className="agreement-signature-line" />
+                  <span>(signature)</span>
+                  <p className="agreement-seal">Official Seal</p>
+                </td>
+                <td>
+                  <strong className="agreement-signature-heading">Lessee:</strong>
+                  <p className="agreement-lessee-name">Full Name:</p>
+                  <div className="agreement-lessee-fields">
+                    <div />
+                    <div />
+                    <div />
+                    <div />
+                  </div>
+                  <div className="agreement-signature-line agreement-lessee-signature" />
+                  <span>(signature)</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
     </article>
