@@ -21,12 +21,14 @@ export default function TariffEditor({ row, onSaved }: {
   const [value, setValue] = useState(row.rate === null ? "" : String(row.rate));
   const [manual, setManual] = useState(row.rate === null);
   const [applyToReady, setApplyToReady] = useState(false);
+  const hasStockLimit = ["protection-top", "protection-bottom", "kneepads"].includes(row.code);
+  const [stockLimit, setStockLimit] = useState(String(row.stockLimit ?? 4));
   const [confirmApply, setConfirmApply] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const rate = manual ? null : Number(value);
-  const valid = manual || (value.trim() !== "" && Number.isInteger(rate) && Number(rate) >= 0 && Number(rate) <= 1_000_000);
-  const changed = rate !== row.rate || (applyToReady && !manual);
+  const valid = (manual || (value.trim() !== "" && Number.isInteger(rate) && Number(rate) >= 0 && Number(rate) <= 1_000_000)) && (!hasStockLimit || (stockLimit.trim() !== "" && Number.isInteger(Number(stockLimit)) && Number(stockLimit) >= 0 && Number(stockLimit) <= 999));
+  const changed = rate !== row.rate || (applyToReady && !manual) || (hasStockLimit && Number(stockLimit) !== row.stockLimit);
 
   async function submit() {
     if (busy || !valid || !changed) return;
@@ -35,6 +37,7 @@ export default function TariffEditor({ row, onSaved }: {
       const result = await saveTariffSetting({
         code: row.code, version: row.version,
         rate, applyToReady: applyToReady && !manual,
+        ...(hasStockLimit ? { stockLimit: Number(stockLimit) } : {}),
       });
       if (!result.ok) {
         setError(result.error);
@@ -81,6 +84,12 @@ export default function TariffEditor({ row, onSaved }: {
           {t(busy ? "savingRate" : "saveRate")}
         </Button>
       </div>
+
+      {hasStockLimit && <label className="mt-3 block max-w-40 space-y-1.5 text-xs font-semibold text-gray-600 dark:text-gray-300">
+        Количество на складе
+        <Input type="number" min="0" max="999" step="1" value={stockLimit} disabled={busy}
+          onChange={event => setStockLimit(event.target.value)} />
+      </label>}
 
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
         <label className="flex cursor-pointer items-center gap-2 text-xs text-gray-600 dark:text-gray-300">

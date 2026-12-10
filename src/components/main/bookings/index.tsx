@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import RentalDatePicker from "@/components/ui/rental-date-picker";
@@ -31,12 +31,12 @@ export default function Bookings({ rows, customers, equipment, today, prefillCus
   const [filters, setFilters] = useState<RentalFilters>(defaultFilters);
   const [pageSize, setPageSize] = useState(20);
   const [page, setPage] = useState(1);
-  const [layout, setLayout] = useState<"cards" | "list">("cards");
-  useEffect(() => {
+  const [layout, setLayout] = useState<"cards" | "list">(() => {
+    if (typeof window === "undefined") return "cards";
     try {
-      if (localStorage.getItem("crm.bookingLayout") === "list") setLayout("list");
-    } catch { /* Storage may be unavailable in private browsing. */ }
-  }, []);
+      return localStorage.getItem("crm.bookingLayout") === "list" ? "list" : "cards";
+    } catch { return "cards"; }
+  });
   function changeLayout(value: "cards" | "list") {
     setLayout(value);
     try { localStorage.setItem("crm.bookingLayout", value); } catch { /* Use session state. */ }

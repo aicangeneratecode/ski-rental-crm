@@ -293,6 +293,7 @@ model CustomerMerge {
 model TariffRate {
   code String @id @db.VarChar(40)
   rate Int?
+  stockLimit Int?
   version Int @default(1)
   updatedAt DateTime @updatedAt
   changes TariffChange[]

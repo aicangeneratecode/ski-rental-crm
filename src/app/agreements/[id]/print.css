@@ -60,8 +60,31 @@
   text-align: start;
   vertical-align: top;
 }
-.agreement-document th:first-child {
-  width: 42%;
+.agreement-equipment-table {
+  font-size: 9pt;
+  line-height: 1.15;
+}
+.agreement-equipment-name { width: 50.6%; }
+.agreement-equipment-rate { width: 15.1%; }
+.agreement-equipment-quantity { width: 12.1%; }
+.agreement-equipment-discount { width: 13.1%; }
+.agreement-equipment-discount-value { width: 9.1%; }
+.agreement-equipment-table th,
+.agreement-equipment-table td {
+  border: 1px solid #111;
+  padding: 1.2mm 1.4mm;
+}
+.agreement-equipment-table thead th {
+  height: 10mm;
+  vertical-align: top;
+}
+.agreement-equipment-table tbody td {
+  height: 5.2mm;
+}
+.agreement-equipment-table .agreement-discount-value {
+  text-align: center;
+  vertical-align: middle;
+  font-weight: 700;
 }
 .agreement-document thead {
   display: table-header-group;
@@ -161,9 +184,7 @@
   .agreement-document td {
     padding: 4px;
   }
-  .agreement-document th:first-child {
-    width: 35%;
-  }
+
   .agreement-meta {
     gap: 12px;
     flex-wrap: wrap;

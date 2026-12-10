@@ -15,11 +15,21 @@ const money = (value: number) =>
   new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 }).format(value);
 
 export default function AgreementDocument({ booking, fields }: Props) {
+  const discountLabel = booking.discountPercent
+    ? `${booking.discountPercent}%`
+    : booking.discountAmount > 0
+      ? `${money(booking.discountAmount)} RSD`
+      : "—";
+  const rows = Array.from(
+    { length: Math.max(15, booking.items.length) },
+    (_, index) => booking.items[index] ?? null,
+  );
+
   return (
     <article className="agreement-document" lang="en">
       <section className="agreement-page">
         <h1>Accession Agreement</h1>
-        <h2>Agreement No. {fields.number || blank}</h2>
+        <h2>Agreement No. {blank}</h2>
         <p className="agreement-center">
           on joining the Rental Agreement for Sports Equipment (rental rules) by
           Individual Entrepreneur Grigori Sapozhnikov PR FORTISBP
@@ -30,13 +40,12 @@ export default function AgreementDocument({ booking, fields }: Props) {
         </div>
         <p>
           The &quot;Lessor,&quot; acting on the basis of the Charter, on one
-          side, and <strong>{fields.fullName || blank}</strong>, passport No.{" "}
-          <strong>{fields.passportNumber || blank}</strong>, issued by{" "}
-          <strong>{fields.passportIssuer || blank}</strong>, date of issue{" "}
-          <strong>{agreementDate(fields.passportDate)}</strong>, referred to
-          hereinafter as the &quot;Lessee,&quot; on the other side, collectively
-          referred to as the &quot;Parties,&quot; have entered into this
-          agreement on the following terms:
+          side, and <strong>{blank}</strong>, passport No.{" "}
+          <strong>{blank}</strong>, issued by <strong>{blank}</strong>, date of
+          issue <strong>{blank}</strong>, referred to hereinafter as the
+          &quot;Lessee,&quot; on the other side, collectively referred to as
+          the &quot;Parties,&quot; have entered into this agreement on the
+          following terms:
         </p>
         {clauses.map((clause) => (
           <p key={clause}>{clause}</p>
@@ -47,9 +56,6 @@ export default function AgreementDocument({ booking, fields }: Props) {
           Appendix No. 1 to the Accession Agreement to the Rental Agreement for
           Sports Equipment
         </h2>
-        <p className="agreement-center">
-          Agreement No. {fields.number || blank} · {agreementDate(fields.date)}
-        </p>
         <h1>ACT</h1>
         <h2>Acceptance and Transfer of Sports Equipment</h2>
         <p>
@@ -57,44 +63,42 @@ export default function AgreementDocument({ booking, fields }: Props) {
           following property (hereinafter referred to as the
           &quot;equipment&quot;) at its book value:
         </p>
-        <table>
+        <table className="agreement-equipment-table">
+          <colgroup>
+            <col className="agreement-equipment-name" />
+            <col className="agreement-equipment-rate" />
+            <col className="agreement-equipment-quantity" />
+            <col className="agreement-equipment-discount" />
+            <col className="agreement-equipment-discount-value" />
+          </colgroup>
           <thead>
             <tr>
               <th>Equipment/Service</th>
-              <th>Price per Unit/Day (RSD)</th>
+              <th>Price per Unit/Day</th>
               <th>Quantity</th>
-              <th>Discount</th>
-              <th>Amount* (RSD)</th>
+              <th>Discount:</th>
+              <th className="agreement-discount-value">{discountLabel}</th>
             </tr>
           </thead>
           <tbody>
-            {booking.items.map((item) => (
-              <tr key={item.id}>
+            {rows.map((item, index) => (
+              <tr key={item?.id ?? `empty-${index}`}>
                 <td>
-                  {item.name}
-                  <br />
-                  <small>{item.code}</small>
-                  <br />
-                  <small>Size / Length: {item.size?.trim() || "—"}</small>
+                  {item ? (
+                    <>
+                      {item.name}
+                      {item.size?.trim() ? <><br /><small>{item.size}</small></> : null}
+                    </>
+                  ) : "\u00a0"}
                 </td>
-                <td>{money(item.dailyRate)}</td>
-                <td>{item.quantity ?? 1}</td>
-                <td>{item.complimentary ? "100%" : "—"}</td>
-                <td>{money(item.amount)}</td>
+                <td>{item ? money(item.dailyRate) : "\u00a0"}</td>
+                <td>{item ? item.quantity ?? 1 : "\u00a0"}</td>
+                <td>{"\u00a0"}</td>
+                <td>{"\u00a0"}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="agreement-calculation">
-          * Amount for {booking.paidDays + (booking.discountDays ?? 0)} rental day(s), before the booking
-          discount. Subtotal: {money(booking.subtotal)} RSD. Booking discount
-          {booking.discountPercent
-            ? ` (${booking.discountPercent}%)`
-            : ""}: {money(booking.discountAmount)} RSD. {booking.discountDays ? `Includes ${booking.discountDays} free discount day(s); payable days: ${booking.paidDays}.` : ""}
-          {booking.travelDay
-            ? " A free travel day is included in the rental period and excluded from the paid days."
-            : ""}
-        </p>
         <p>
           1. The equipment is provided for the period from{" "}
           <strong>{agreementDate(booking.startDate)}</strong> to{" "}
@@ -135,7 +139,7 @@ export default function AgreementDocument({ booking, fields }: Props) {
             </div>
             <div>
               <strong>Lessee:</strong>
-              <p>Full Name: {fields.fullName || blank}</p>
+              <p>Full Name: {blank}</p>
               <div className="agreement-signature-line" />
               (signature)
             </div>
