@@ -98,11 +98,50 @@
 .agreement-signatures {
   break-inside: avoid;
 }
-.agreement-signature-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10mm;
+.agreement-signature-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
   font-size: 10pt;
+  line-height: 1.35;
+}
+.agreement-signature-table td {
+  width: 50%;
+  border: 1px solid #111;
+  padding: 2mm;
+  vertical-align: top;
+}
+.agreement-signature-heading {
+  display: block;
+  text-align: center;
+}
+.agreement-signature-table p {
+  margin: 2mm 0;
+}
+.agreement-signature-line {
+  height: 8mm;
+  border-bottom: 1px solid black;
+  margin-top: 5mm;
+}
+.agreement-seal {
+  text-align: right;
+  margin-top: 7mm !important;
+}
+.agreement-lessee-name {
+  margin-top: 2mm !important;
+  margin-bottom: 0 !important;
+}
+.agreement-lessee-fields {
+  display: grid;
+  gap: 5mm;
+  padding: 0 1mm;
+}
+.agreement-lessee-fields div {
+  height: 3mm;
+  border-bottom: 1px solid #777;
+}
+.agreement-lessee-signature {
+  margin-top: 7mm;
 }
 .agreement-signature-line {
   border-bottom: 1px solid black;
@@ -189,8 +228,13 @@
     gap: 12px;
     flex-wrap: wrap;
   }
-  .agreement-signature-grid {
-    gap: 16px;
-    font-size: 11px;
+  .agreement-signature-table {
+    font-size: 10px;
+  }
+  .agreement-signature-table td {
+    padding: 5px;
+  }
+  .agreement-lessee-fields {
+    gap: 8px;
   }
 }
