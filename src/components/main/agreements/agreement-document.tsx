@@ -20,9 +20,14 @@ export default function AgreementDocument({ booking, fields }: Props) {
     : booking.discountAmount > 0
       ? `${money(booking.discountAmount)} RSD`
       : "—";
+  const sortedItems = [...booking.items].sort((a, b) => {
+    const priority = (name: string) =>
+      /ski|snowboard|board|лыж|борд/i.test(name) ? 0 : 1;
+    return priority(a.name) - priority(b.name) || b.dailyRate - a.dailyRate;
+  });
   const rows = Array.from(
-    { length: Math.max(15, booking.items.length) },
-    (_, index) => booking.items[index] ?? null,
+    { length: Math.max(15, sortedItems.length) },
+    (_, index) => sortedItems[index] ?? null,
   );
 
   return (
@@ -85,10 +90,12 @@ export default function AgreementDocument({ booking, fields }: Props) {
               <tr key={item?.id ?? `empty-${index}`}>
                 <td>
                   {item ? (
-                    <>
-                      {item.name}
-                      {item.size?.trim() ? <><br /><small>{item.size}</small></> : null}
-                    </>
+                    <span className="agreement-equipment-item">
+                      <span>{item.name}</span>
+                      {item.size?.trim() && !/^(универсальн\w*|universal|one size|os|uni)$/i.test(item.size.trim()) ? (
+                        <small>{item.size}</small>
+                      ) : null}
+                    </span>
                   ) : "\u00a0"}
                 </td>
                 <td>{item ? money(item.dailyRate) : "\u00a0"}</td>
