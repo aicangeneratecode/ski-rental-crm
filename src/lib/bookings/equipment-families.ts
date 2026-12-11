@@ -37,7 +37,7 @@ export function groupEquipmentFamilies(
     family.units.push(item);
   }
   const sizeNumber = (value: string) => {
-    const match = value.match(/\\d+(?:[.,]\\d+)?/);
+    const match = value.match(/\d+(?:[.,]\d+)?/);
     return match ? Number(match[0].replace(",", ".")) : Number.POSITIVE_INFINITY;
   };
 
