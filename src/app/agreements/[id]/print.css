@@ -187,12 +187,19 @@
     display: none !important;
   }
   .agreement-document {
-    width: auto;
-    max-width: none;
+    width: 180mm;
+    max-width: 180mm;
     margin: 0;
+    overflow: visible;
   }
   .agreement-page {
+    box-sizing: border-box;
+    width: 100%;
     padding: 0;
+  }
+  .agreement-page:first-child {
+    break-after: page;
+    page-break-after: always;
   }
   .agreement-appendix {
     break-before: page;
