@@ -36,12 +36,37 @@ export function groupEquipmentFamilies(
     }
     family.units.push(item);
   }
-  return [...groups.values()].sort(
-    (a, b) =>
+  const sizeNumber = (value: string) => {
+    const match = value.match(/\d+(?:[.,]\d+)?/);
+    return match ? Number(match[0].replace(",", ".")) : Number.POSITIVE_INFINITY;
+  };
+
+  return [...groups.values()].sort((a, b) => {
+    const aCategory = a.tariff.startsWith("ski-")
+      ? "skis"
+      : a.tariff.startsWith("board-")
+        ? "boards"
+        : "";
+    const bCategory = b.tariff.startsWith("ski-")
+      ? "skis"
+      : b.tariff.startsWith("board-")
+        ? "boards"
+        : "";
+
+    if (aCategory && aCategory === bCategory) {
+      return (
+        sizeNumber(a.size) - sizeNumber(b.size) ||
+        a.name.localeCompare(b.name, "ru") ||
+        a.dailyRate - b.dailyRate
+      );
+    }
+
+    return (
       a.name.localeCompare(b.name, "ru") ||
-      a.size.localeCompare(b.size, "ru") ||
-      a.dailyRate - b.dailyRate,
-  );
+      a.size.localeCompare(b.size, "ru", { numeric: true }) ||
+      a.dailyRate - b.dailyRate
+    );
+  });
 }
 
 /** Chooses a concrete unused unit; the server still checks it when saving. */
