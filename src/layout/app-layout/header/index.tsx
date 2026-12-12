@@ -1,4 +1,5 @@
 "use client";
+import TopRideLogo from "@/components/common/topride-logo";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useTheme } from "@/context/theme-context";
@@ -17,9 +18,16 @@ export default function AppHeader() {
         aria-label={t("toggleMenu")}
         className="topride-icon-button"
       />
-      <span className="me-auto text-base font-extrabold tracking-tight sm:hidden">
-        Top<span className="text-brand-500">Ride</span>
-      </span>
+      <Link
+        href="/"
+        aria-label={t("brand")}
+        className="me-auto flex min-h-11 shrink-0 items-center gap-2 xl:hidden"
+      >
+        <TopRideLogo size={40} />
+        <span className="hidden text-base font-extrabold tracking-tight 2xsm:inline sm:hidden">
+          Top<span className="text-brand-500">Ride</span>
+        </span>
+      </Link>
       <Search />
       <Button
         type="button"

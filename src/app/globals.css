@@ -470,7 +470,7 @@ body {
   flex-direction: column;
   padding: 0;
   overflow: hidden;
-  height: min(90dvh, 900px);
+  height: min(95dvh, 76rem);
 }
 .booking-form-header {
   padding: 20px 24px 0;
@@ -506,8 +506,57 @@ body {
 .booking-form-total {
   margin-inline-end: auto;
 }
-.booking-equipment-list {
-  max-height: 320px;
+/* The catalog scrolls with the form. Keep the size, model and action aligned. */
+.gear-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  gap: .5rem;
+  padding-block: .625rem;
+  margin-bottom: .5rem;
+  border-bottom: 1px solid var(--tr-line);
+  background: var(--tr-surface);
+}
+.gear-row[data-picked="true"] { border-color: var(--color-brand-500); }
+.gear-line, .gear-model {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .625rem;
+}
+.gear-model { grid-column: 1/-1; grid-template-columns: auto minmax(0,1fr); }
+.gear-model > :only-child { grid-column: 1/-1; }
+.gear-size {
+  display: grid;
+  place-items: center;
+  width: 4.75rem;
+  min-height: 2.875rem;
+  padding: .25rem;
+  background: color-mix(in srgb,var(--color-brand-500) 12%,transparent);
+  color: var(--color-brand-700);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-align: center;
+  border-radius: .625rem;
+}
+.dark .gear-size { color: var(--color-brand-300); }
+.gear-row :is(button, input) { scroll-margin-block-start: 11rem; }
+@media screen and (min-width:640px) {
+  .booking-form-dialog[data-slot="dialog-content"][data-expanded="true"] {
+    width:100%;
+    max-width:none;
+    height:100dvh;
+    max-height:100dvh;
+    border-radius:0;
+  }
+  .gear-line { grid-template-columns: minmax(0,1fr) minmax(10rem, 26%) auto; gap:1rem; }
+  .gear-model { grid-column:auto; gap:1rem; }
+  .gear-size { width:5.5rem; font-size:1.125rem; }
+}
+@media screen and (max-height: 560px) {
+  .gear-toolbar { position: static; }
+  .gear-row :is(button, input) { scroll-margin-block-start: 1rem; }
 }
 .booking-details-sheet {
   width: min(100%, 640px);
@@ -639,10 +688,6 @@ body {
   .booking-form-total {
     grid-column: 1 / -1;
     margin: 0;
-  }
-  .booking-equipment-list {
-    max-height: min(360px, 48dvh);
-    overscroll-behavior-y: auto;
   }
   .booking-customer-suggestions {
     position: relative;
@@ -848,8 +893,9 @@ body {
     padding: 6px 8px;
     gap: 4px;
   }
-  .booking-form-header {padding-inline-end:12px; gap:2px;}
-  .booking-form-header nav {column-gap:.75rem;}
+  .booking-form-header {padding-inline-end:12px;gap:2px;}
+  .booking-form-header nav {column-gap:.625rem; justify-content:space-between;}
+  @media (max-width:359px) { .booking-form-header nav { column-gap:.375rem; font-size:.6875rem; } }
   .booking-form-header, .booking-form-scroll {
     padding-inline: 12px;
   }
@@ -873,17 +919,19 @@ body {
   .rental-table td:last-child :is(a,button){min-width:44px;min-height:44px;}
 }
 @media screen and (min-width: 1024px) {
-  .booking-form-dialog[data-slot="dialog-content"] { max-width: min(74rem, 96vw); }
+  .booking-form-dialog[data-slot="dialog-content"] { max-width: min(94rem, 96vw); }
   .booking-form-scroll {
+    container-type: size;
     display: grid;
-    grid-template-columns: minmax(0, 1.8fr) minmax(18rem, 1fr);
+    grid-template-columns: minmax(0, 1fr) clamp(18rem, 26vw, 24rem);
     align-items: start;
     gap: 1rem;
   }
   .booking-form-scroll > fieldset { min-width:0; grid-row: span 5; }
-  .booking-form-scroll > section[aria-live] { position:sticky; top:0; max-height: min(59dvh, 38rem); overflow-y:auto; }
+  .booking-form-scroll > section[aria-live] { position:sticky; top:0; max-height: calc(95dvh - 13rem); max-height: 100cqh; overflow-y:auto; }
   .booking-form-scroll > [role=alert] { grid-column: 1 / -1; }
 }
 .booking-form-scroll { scroll-behavior:smooth; }
+.booking-form-scroll #booking-gear { scroll-margin-top: -16px; }
 .booking-form-scroll :is(section,fieldset,div)[id] { scroll-margin-top: .5rem; }
 @media (prefers-reduced-motion:reduce) { .booking-form-scroll {scroll-behavior:auto;} }
