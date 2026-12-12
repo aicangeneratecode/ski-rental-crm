@@ -265,3 +265,16 @@
     gap: 8px;
   }
 }
+
+/* Keep the standard 15-row appendix and signatures together on A4.
+   Only tighten whitespace between blocks, preserving both tables. */
+@media print {
+  .agreement-appendix > h2,
+  .agreement-appendix > p,
+  .agreement-signatures > p {
+    margin-block: 1mm;
+  }
+  .agreement-appendix > h1 {
+    margin-bottom: 1mm;
+  }
+}
