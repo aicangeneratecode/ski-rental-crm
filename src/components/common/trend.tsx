@@ -189,7 +189,7 @@ export default function Trend({ points, label, money }: Props) {
           return (
             <span
               key={p.day}
-              className="absolute"
+              className="absolute w-max whitespace-nowrap"
               style={{
                 left: ratio * 100 + "%",
                 transform:
