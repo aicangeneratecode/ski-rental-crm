@@ -1,3 +1,4 @@
+import { getTariff } from "../equipment/tariffs";
 import type { BookingRow } from "@/lib/bookings/types";
 
 export type AgreementBooking = Omit<BookingRow, "customerPhone" | "notes">;
@@ -22,4 +23,19 @@ export function rentalCalendarDays(start: string, end: string) {
 }
 export function agreementNumber(id: string) {
   return `TR-${id}`;
+}
+
+function agreementGroup(tariff: string) {
+  const category = getTariff(tariff)?.category;
+  if (category === "boards" || category === "skis") return 0;
+  if (tariff === "boots" || category === "ski-boots" ||
+      category === "snowboard-boots" || category === "clothes") return 1;
+  return 2;
+}
+
+type AgreementLine = { equipment: { tariff: string }; dailyRate: number };
+
+export function compareAgreementLines(a: AgreementLine, b: AgreementLine) {
+  return agreementGroup(a.equipment.tariff) - agreementGroup(b.equipment.tariff)
+    || b.dailyRate - a.dailyRate;
 }

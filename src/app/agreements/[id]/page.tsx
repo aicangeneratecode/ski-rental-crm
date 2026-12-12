@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import AgreementPreview from "@/components/main/agreements/agreement-preview";
+import { compareAgreementLines } from "@/lib/agreements/types";
 import { getDb } from "@/lib/db";
 import { requireStaff } from "@/lib/require-staff";
 import { getBelgradeDate } from "@/lib/bookings/today";
@@ -44,7 +45,7 @@ export default async function AgreementPage({
           equipmentCode: true,
           quantity: true,
           equipmentName: true,
-          equipment: { select: { size: true } },
+          equipment: { select: { size: true, tariff: true } },
           dailyRate: true,
           complimentary: true,
           amount: true,
@@ -62,7 +63,7 @@ export default async function AgreementPage({
         customerName: customer.name,
         startDate: startDate.toISOString().slice(0, 10),
         endDate: endDate.toISOString().slice(0, 10),
-        items: items.map(
+        items: items.sort(compareAgreementLines).map(
           ({ equipmentCode, equipmentName, equipment, ...item }) => ({
             ...item,
             code: equipmentCode,

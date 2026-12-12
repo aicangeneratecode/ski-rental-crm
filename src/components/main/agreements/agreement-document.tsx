@@ -10,7 +10,7 @@ interface Props {
   booking: AgreementBooking;
   fields: AgreementFields;
 }
-const blank = "________________________________";
+
 const money = (value: number) =>
   new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 }).format(value);
 
@@ -20,21 +20,16 @@ export default function AgreementDocument({ booking, fields }: Props) {
     : booking.discountAmount > 0
       ? `${money(booking.discountAmount)} RSD`
       : "—";
-  const sortedItems = [...booking.items].sort((a, b) => {
-    const priority = (name: string) =>
-      /ski|snowboard|board|лыж|борд/i.test(name) ? 0 : 1;
-    return priority(a.name) - priority(b.name) || b.dailyRate - a.dailyRate;
-  });
   const rows = Array.from(
-    { length: Math.max(15, sortedItems.length) },
-    (_, index) => sortedItems[index] ?? null,
+    { length: Math.max(15, booking.items.length) },
+    (_, index) => booking.items[index] ?? null,
   );
 
   return (
     <article className="agreement-document" lang="en">
-      <section className="agreement-page">
+      <section className="agreement-page agreement-cover">
         <h1>Accession Agreement</h1>
-        <h2>Agreement No. {blank}</h2>
+        <h2>Agreement No. <span className="agreement-number-line" /></h2>
         <p className="agreement-center">
           on joining the Rental Agreement for Sports Equipment (rental rules) by
           Individual Entrepreneur Grigori Sapozhnikov PR FORTISBP
@@ -43,11 +38,17 @@ export default function AgreementDocument({ booking, fields }: Props) {
           <span>City of Belgrade</span>
           <span>{agreementDate(fields.date)}</span>
         </div>
+        <div className="agreement-identity">
+          <p>The &quot;Lessor,&quot; acting on the basis of the Charter, on one side, and</p>
+          <div className="agreement-write"><span>Full name</span></div>
+          <div className="agreement-passport">
+            <div className="agreement-write"><span>Passport No.</span></div>
+            <div className="agreement-write"><span>Date of issue</span></div>
+          </div>
+          <div className="agreement-write"><span>Issued by</span></div>
+        </div>
         <p>
-          The &quot;Lessor,&quot; acting on the basis of the Charter, on one
-          side, and <strong>{blank}</strong>, passport No.{" "}
-          <strong>{blank}</strong>, issued by <strong>{blank}</strong>, date of
-          issue <strong>{blank}</strong>, referred to hereinafter as the
+          referred to hereinafter as the{" "}
           &quot;Lessee,&quot; on the other side, collectively referred to as
           the &quot;Parties,&quot; have entered into this agreement on the
           following terms:
