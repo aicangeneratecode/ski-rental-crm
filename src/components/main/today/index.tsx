@@ -108,7 +108,7 @@ export default function TodayDashboard({ rows, today,overview }: Props) {
 
   return (
     <div className="space-y-4 text-gray-900 sm:space-y-5 dark:text-gray-100">
-    <header className="flex flex-wrap items-center justify-between gap-2">
+    <header className="alpine-today flex flex-wrap items-center justify-between gap-2">
     <div><h1>{d("title")}</h1>
     <p className="mt-1 text-sm text-gray-500">{new Date(today+"T12:00:00Z").toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Belgrade"})} · {formatBookingDate(today).slice(-4)}</p></div>
     <div className="flex gap-2">

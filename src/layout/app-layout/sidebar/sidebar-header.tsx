@@ -9,8 +9,8 @@ export default function AppSidebarHeader({ showContent }: AppSidebarHeaderProps)
   const t = useTranslations("crm");
   return (
     <SidebarHeader className="px-4 py-5">
-      <Link href="/" aria-label={t("brand")} className="flex min-h-12 items-center gap-3">
-        <TopRideLogo size={showContent ? 56 : 44} />
+      <Link href="/" aria-label={t("brand")} className="alpine-brand flex min-h-12 items-center gap-3">
+        <TopRideLogo size={showContent ? 104 : 44} />
         {showContent && (
           <span className="flex min-w-0 flex-col">
             <span className="text-xl font-extrabold leading-tight tracking-[-0.05em] text-gray-900 dark:text-white">Top<span className="text-brand-600 dark:text-brand-400">Ride</span></span>
