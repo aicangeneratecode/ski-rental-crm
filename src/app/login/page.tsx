@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import TopRideLogo from "@/components/common/topride-logo";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import LoginForm from "@/components/auth/login-form";
 import { redirect } from "@/i18n/navigation";
@@ -16,14 +16,7 @@ export default async function LoginPage() {
     <main className="topride-login flex min-h-screen items-center justify-center px-4 py-12">
       <section className="topride-surface w-full max-w-[440px] rounded-2xl border p-6 shadow-theme-lg sm:p-10">
         <div className="mb-10 flex items-center gap-4">
-          <Image
-            src="/topride-mark.svg"
-            alt="TOP RIDE"
-            width={58}
-            height={58}
-            priority
-            className="rounded-2xl"
-          />
+          <TopRideLogo size={80} />
           <div>
             <p className="text-2xl font-extrabold tracking-[-0.055em] text-gray-900 dark:text-white">
               Top

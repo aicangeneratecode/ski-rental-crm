@@ -36,7 +36,7 @@ export default async function RootLayout({
   return (
     <html lang={locale} dir={rtl ? "rtl" : "ltr"} suppressHydrationWarning>
       <head>
-        <link rel="icon" href="/topride-mark.svg" />
+        <link rel="icon" type="image/svg+xml" sizes="any" href="/topride-mark.svg?v=2" />
         <script
           dangerouslySetInnerHTML={{
             __html: `try{var m=localStorage.getItem("theme-mode")||localStorage.getItem("theme")||"dark";var d=m==="dark"||(m==="auto"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d)}catch(e){}`,
