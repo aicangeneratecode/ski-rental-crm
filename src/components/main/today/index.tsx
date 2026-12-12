@@ -112,7 +112,8 @@ export default function TodayDashboard({ rows, today,overview }: Props) {
     <div><h1>{d("title")}</h1>
     <p className="mt-1 text-sm text-gray-500">{new Date(today+"T12:00:00Z").toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Belgrade"})} · {formatBookingDate(today).slice(-4)}</p></div>
     <div className="flex gap-2">
-    <a href="#tasks" className={buttonVariants({variant:"outline",size:"sm"})}>{d("skip")}</a>
+    {tasks.some(task=>task.kind==="overdue")&&<a href="#tasks" onClick={()=>{setFilter("overdue");setQuery("")}} className="inline-flex min-h-10 items-center rounded-lg bg-red-500/10 px-3 text-sm font-semibold text-red-700 dark:text-red-300">{d("late")} · {tasks.filter(task=>task.kind==="overdue").length}</a>}
+    <a href="#tasks" onClick={()=>{setFilter("all");setQuery("")}} className={buttonVariants({variant:"outline",size:"sm"})}>{d("skip")}</a>
     <Button type="button" variant="outline" size="icon-sm" aria-label={t("refresh")} title={t("refresh")} disabled={refreshing} onClick={refresh}><RegenerateIcon className={refreshing?"animate-spin":""}/></Button></div>
     </header>
     {overview?<OverviewPanel data={overview} today={today}/>:<p role="alert">{d("unavailable")}</p>}

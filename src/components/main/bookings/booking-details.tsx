@@ -19,12 +19,13 @@ import {
   type BookingRow,
 } from "@/lib/bookings/types";
 
+import BookingActions from "./booking-actions";
 import BookingHistory from "./booking-history";
 import BookingCalculation from "./booking-calculation";
 import BookingPayments from "./booking-payments";
 
 type Props = {
-  booking: BookingRow;
+  booking: BookingRow & {netPaid?:number;archivedAt?:string|null};
   fullPage?: boolean;
   onClose?: () => void;
   onEdit?: (id: string, mode: "edit" | "extend") => void;
@@ -37,6 +38,9 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
   const agreementT = useTranslations("agreement");
   const [tab, setTab] = useState<(typeof tabs)[number]>("overview");
 
+  const actions = !booking.archivedAt && booking.netPaid !== undefined && (
+    <BookingActions key={booking.version} booking={{...booking,netPaid:booking.netPaid}} compact />
+  );
   const content = <>
         <div className={fullPage ? "space-y-5" : "booking-details-scroll space-y-4"}>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-50 p-4 dark:bg-gray-800">
@@ -95,6 +99,7 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
                 </section>
               </div>
 
+              {actions}
               <BookingCalculation booking={booking} />
 
               <section>
@@ -156,10 +161,10 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
   </>;
   if (fullPage) return (
     <article className="mx-auto w-full max-w-screen-2xl space-y-5 text-gray-900 dark:text-gray-100">
-      <Link href="/bookings" className={buttonVariants({variant:"ghost"})}>← К броням</Link>
+      <Link href="/bookings" className={buttonVariants({variant:"ghost"})}>← {t("backToBookings")}</Link>
       <header className="flex flex-wrap items-end justify-between gap-5 rounded-2xl border-s-4 border-brand-500 bg-gray-900 px-5 py-6 text-white sm:px-8 dark:bg-gray-800">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-brand-300">Бронь {t("reference", {id: booking.id.slice(0,8).toUpperCase()})}</p>
+          <p className="text-sm font-medium text-brand-300">{t("reference", {id: booking.id.slice(0,8).toUpperCase()})}</p>
           <h1 className="mt-2 break-words text-2xl font-bold sm:text-3xl">{booking.customerName}</h1>
           <p className="mt-2 text-sm text-gray-200">{formatBookingDate(booking.startDate)} — {formatBookingDate(booking.endDate)}</p>
         </div>
@@ -171,6 +176,7 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
           <p className="font-medium">{booking.customerPhone}</p>
           {booking.customerId && <EditBookingCustomer id={booking.customerId}/>}
           <p className="text-sm">{t("paidDays", {count:booking.paidDays})}</p>
+          {actions}
           {booking.notes && <p className="whitespace-pre-wrap break-words border-t pt-3 text-sm">{booking.notes}</p>}
           {booking.status !== "CANCELLED" && <Link href={`/agreements/${booking.id}`} target="_blank" rel="noopener noreferrer" className={buttonVariants({variant:"outline"})}>{agreementT("button")}</Link>}
         </aside>

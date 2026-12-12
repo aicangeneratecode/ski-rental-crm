@@ -25,6 +25,7 @@ type Props = {
 const tabs = ["overview", "history", "notes"] as const;
 
 export default function CustomerDetails({ customer, onClose, onEdit, onMerge }: Props) {
+  const d=useTranslations("dashboard");
   const t = useTranslations("customerProfile");
   const w = useTranslations("customersWorkspace");
   const bookingT = useTranslations("bookings");
@@ -69,7 +70,11 @@ export default function CustomerDetails({ customer, onClose, onEdit, onMerge }: 
 
         {tab === "overview" && (
           <div className="space-y-5">
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3">
+              <section className="rounded-xl border border-divider p-4">
+                <h3 className="text-xs text-gray-500">{d("allRentals")}</h3>
+                <p className="mt-2 text-lg font-bold">{formatBookingMoney(customer.rentals.reduce((sum,r)=>sum+(r.status==="CANCELLED"?0:r.total),0))}</p>
+              </section>
               <section className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
                 <h3 className="text-xs font-medium text-gray-500 dark:text-gray-400">{t("rentals")}</h3>
                 <p className="mt-2 text-2xl font-extrabold tabular-nums text-gray-900 dark:text-white">{customer.completedCount}</p>
@@ -85,6 +90,7 @@ export default function CustomerDetails({ customer, onClose, onEdit, onMerge }: 
             </div>
 
             <section className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+              <h3 className="text-xs text-gray-500">{d("due")} · {d("dueHint")}</h3><p className="mt-1 mb-3 text-xl font-bold">{formatBookingMoney(customer.dueBalance)}</p>
               <h3 className="text-xs font-medium text-gray-500 dark:text-gray-400">{w("totalBalance")}</h3>
               <p className={`mt-2 text-xl font-extrabold tabular-nums ${customer.balance > 0
                 ? "text-red-600 dark:text-red-400" : "text-gray-900 dark:text-gray-100"}`}>
@@ -128,7 +134,7 @@ export default function CustomerDetails({ customer, onClose, onEdit, onMerge }: 
             <h3 className="font-semibold">{t("historyTitle")}</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400">{t("historyHint")}</p>
             <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
-              <table className="w-full min-w-[460px] text-sm">
+              <table className="mobile-report-table w-full min-w-[460px] text-sm">
                 <thead className="bg-gray-50 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
                   <tr>
                     {(["booking", "dates", "status", "amount"] as const).map((field) => (
@@ -139,14 +145,14 @@ export default function CustomerDetails({ customer, onClose, onEdit, onMerge }: 
                 <tbody>
                   {shownRentals.map((rental) => (
                     <tr key={rental.id} className="border-t border-gray-100 dark:border-gray-700">
-                      <td className="px-3 py-3 text-xs font-semibold">#{rental.id.slice(0, 8).toUpperCase()}</td>
-                      <td className="px-3 py-3 text-xs text-gray-500 dark:text-gray-400">
+                      <td data-label={t("booking")} className="px-3 py-3 text-xs font-semibold"><Link className="text-brand-700 hover:underline dark:text-brand-300" href={"/bookings/"+rental.id}>#{rental.id.slice(0, 8).toUpperCase()}</Link></td>
+                      <td data-label={t("dates")} className="px-3 py-3 text-xs text-gray-500 dark:text-gray-400">
                         {formatBookingDate(rental.startDate)} — {formatBookingDate(rental.endDate)}
                       </td>
-                      <td className="px-3 py-3 text-xs">
+                      <td data-label={t("status")} className="px-3 py-3 text-xs">
                         {bookingT(`statuses.${rental.status}`)}
                       </td>
-                      <td className="px-3 py-3 text-xs tabular-nums">
+                      <td data-label={t("amount")} className="px-3 py-3 text-xs tabular-nums">
                         {formatBookingMoney(rental.total)}
                         {customerRentalBalance(rental) > 0 && (
                           <span className="mt-1 block text-[11px] text-red-600 dark:text-red-400">

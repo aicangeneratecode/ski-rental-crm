@@ -1,4 +1,5 @@
 "use client";
+import {PencilIcon} from "@/icons";
 import EquipmentMobileList from "./equipment-mobile-list";
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
@@ -31,6 +32,7 @@ export default function EquipmentTable({
   sort,
   onSort,
 }: EquipmentTableProps) {
+  const d=useTranslations("dashboard");
   const t = useTranslations("inventory");
   const profileT = useTranslations("equipmentProfile");
   const sortableColumns: readonly string[] = [
@@ -42,9 +44,9 @@ export default function EquipmentTable({
   ];
   const columns = useMemo<ColumnDef<Record<string, never>, EquipmentRow>[]>(
     () => [
-      { accessorKey: "code", header: t("fields.code") },
-      { accessorKey: "name", header: t("fields.name") },
-      { accessorKey: "size", header: t("fields.size") },
+      { accessorKey: "code", header: "№" },
+      { accessorKey: "name", header: d("model") },
+      { accessorKey: "size", header: d("size") },
       {
         accessorKey: "tariff",
         header: t("fields.tariff"),
@@ -59,22 +61,23 @@ export default function EquipmentTable({
         accessorKey: "status",
         header: t("fields.status"),
         cell: (info) => (
-          <span
+          <div><span
             className={
               info.row.original.status === "READY"
-                ? "rounded-full bg-brand-50 px-3 py-1 text-brand-700 dark:bg-brand-950 dark:text-brand-200"
-                : "rounded-full bg-gray-100 px-3 py-1 text-gray-600 dark:bg-gray-800 dark:text-gray-300"
+                ? "text-emerald-700 dark:text-emerald-300"
+                : "text-gray-600 dark:text-gray-300"
             }
           >
             {t(`statuses.${info.row.original.status}`)}
           </span>
+          {info.row.original.availableToday&&<span className="block text-xs text-gray-500">{d(info.row.original.availableToday)}</span>}</div>
         ),
       },
       {
         id: "actions",
         header: t("actions"),
         cell: (info) => (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <Button
               type="button"
               variant="outline"
@@ -88,12 +91,13 @@ export default function EquipmentTable({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
+              size="icon-sm"
+              title={t("edit")}
               disabled={readOnly}
               onClick={() => onEdit(info.row.original)}
               aria-label={`${t("edit")} ${info.row.original.code}`}
             >
-              {t("edit")}
+              <PencilIcon/>
             </Button>
             <DeleteRecordButton
               kind="equipment"
@@ -106,7 +110,7 @@ export default function EquipmentTable({
         ),
       },
     ],
-    [t, profileT, onEdit, onView, readOnly],
+    [d,t, profileT, onEdit, onView, readOnly],
   );
   const table = useTable({
     features: {},
@@ -123,8 +127,8 @@ export default function EquipmentTable({
         sort={sort}
         onSort={onSort}
       />
-      <div className="topride-data-table hidden overflow-x-auto md:block">
-        <Table>
+      <div className="topride-data-table hidden lg:block">
+        <Table className="w-full">
           <TableHeader>
             {table.getHeaderGroups().map((group) => (
               <TableRow key={group.id}>
@@ -139,7 +143,7 @@ export default function EquipmentTable({
                           : "descending"
                         : undefined
                     }
-                    className="border-b border-gray-200 px-4 py-3 text-start text-xs font-medium whitespace-nowrap text-gray-500 dark:border-gray-800 dark:text-gray-400"
+                    className="border-b border-gray-200 px-2 py-3 text-start text-xs font-medium text-gray-500 dark:border-gray-800 dark:text-gray-400"
                   >
                     {sortableColumns.includes(header.column.id) ? (
                       <button
@@ -194,7 +198,7 @@ export default function EquipmentTable({
                 {row.getAllCells().map((cell) => (
                   <TableCell
                     key={cell.id}
-                    className="px-4 py-4 text-sm whitespace-nowrap text-gray-800 dark:text-gray-200"
+                    className="px-2 py-3 text-sm text-gray-800 dark:text-gray-200"
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>

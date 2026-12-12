@@ -40,6 +40,7 @@ export default function Customers({ rows,initialId,initialDebt }: CustomersProps
   const [refreshing, startTransition] = useTransition();
   const d=useTranslations("dashboard");
   const [dueOnly,setDueOnly]=useState(initialDebt);
+  const [more,setMore]=useState(false);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<CustomerSort>("createdAt");
   const [direction, setDirection] = useState<CustomerDirection>("desc");
@@ -95,7 +96,7 @@ export default function Customers({ rows,initialId,initialDebt }: CustomersProps
           {w("totalClients")} <strong className="text-sm font-bold tabular-nums text-gray-900 dark:text-gray-100">{rows.length}</strong>
         </span>
         <button type="button" aria-pressed={balanceFilter === "withBalance"}
-          onClick={() => { setBalanceFilter((value) => value === "withBalance" ? "all" : "withBalance"); setPage(1); }}
+          onClick={() => { setDueOnly(false);setBalanceFilter((value) => value === "withBalance" ? "all" : "withBalance"); setPage(1); }}
           className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-theme-xs transition-colors focus-visible:outline-2 focus-visible:outline-brand-500 ${balanceFilter === "withBalance"
             ? "border-brand-400 bg-brand-50 text-brand-800 dark:border-brand-700 dark:bg-brand-500/15 dark:text-brand-300"
             : "border-gray-200 bg-white text-gray-600 hover:border-brand-300 dark:border-gray-800 dark:bg-surface dark:text-gray-300"}`}>
@@ -110,21 +111,22 @@ export default function Customers({ rows,initialId,initialDebt }: CustomersProps
           <Input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }}
             placeholder={t("search")} aria-label={t("search")} className="h-10" />
         </label>
-        <label className="min-w-0">
+        <Button className="md:hidden" type="button" variant="outline" aria-expanded={more} onClick={()=>setMore(!more)}>{d("filters")}</Button>
+        <label className={more?"min-w-0":"hidden min-w-0 md:block"}>
           <span className="mb-1.5 block text-xs font-semibold text-gray-500 dark:text-gray-400">{w("sortLabel")}</span>
           <select className={selectClass} value={sort} onChange={(event) => { setSort(event.target.value as CustomerSort); setPage(1); }}>
             {sortFields.map((field) => <option key={field} value={field}>{w(`sort.${field}`)}</option>)}
           </select>
         </label>
-        <label className="min-w-0">
+        <label className={more?"min-w-0":"hidden min-w-0 md:block"}>
           <span className="mb-1.5 block text-xs font-semibold text-gray-500 dark:text-gray-400">{w("directionLabel")}</span>
           <select className={selectClass} value={direction} onChange={(event) => { setDirection(event.target.value as CustomerDirection); setPage(1); }}>
             {directions.map((value) => <option key={value} value={value}>{w(`direction.${value}`)}</option>)}
           </select>
         </label>
-        <label className="min-w-0">
+        <label className={more?"min-w-0":"hidden min-w-0 md:block"}>
           <span className="mb-1.5 block text-xs font-semibold text-gray-500 dark:text-gray-400">{w("balanceLabel")}</span>
-          <select className={selectClass} value={balanceFilter} onChange={(event) => { setBalanceFilter(event.target.value as CustomerBalanceFilter); setPage(1); }}>
+          <select className={selectClass} value={balanceFilter} onChange={(event) => { setDueOnly(false);setBalanceFilter(event.target.value as CustomerBalanceFilter); setPage(1); }}>
             {balanceFilters.map((value) => <option key={value} value={value}>{w(`balanceFilter.${value}`)}</option>)}
           </select>
         </label>

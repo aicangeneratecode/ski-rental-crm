@@ -202,7 +202,7 @@ export function CalendarOccupancy({
       <p className="text-xs text-gray-500 dark:text-gray-400">
         {w("occupancyHint")}
       </p>
-      <div className="space-y-2 md:hidden">
+      <div className="space-y-2 lg:hidden">
         <p className="text-sm font-bold capitalize">
           {w("mobileOccupancyDay", { day: formatFullDay(anchor) })}
         </p>
@@ -256,10 +256,10 @@ export function CalendarOccupancy({
         role="region"
         tabIndex={0}
         aria-label={w("occupancy")}
-        className="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white md:block dark:border-gray-800 dark:bg-surface"
+        className="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white lg:block dark:border-gray-800 dark:bg-surface"
       >
-        <div className="min-w-[1050px]">
-          <div className="grid grid-cols-[230px_repeat(7,minmax(110px,1fr))] border-b border-gray-200 bg-gray-50 text-xs font-bold dark:border-gray-800 dark:bg-gray-800">
+        <div className="min-w-0">
+          <div className="grid grid-cols-[minmax(150px,1.8fr)_repeat(7,minmax(0,1fr))] border-b border-gray-200 bg-gray-50 text-xs font-bold dark:border-gray-800 dark:bg-gray-800">
             <div className="border-e border-gray-200 px-4 py-3 dark:border-gray-800">
               {w("inventory")}
             </div>
@@ -282,7 +282,7 @@ export function CalendarOccupancy({
             .map((item) => (
               <div
                 key={item.id}
-                className="grid grid-cols-[230px_repeat(7,minmax(110px,1fr))] border-b border-gray-100 last:border-b-0 dark:border-gray-800"
+                className="grid grid-cols-[minmax(150px,1.8fr)_repeat(7,minmax(0,1fr))] border-b border-gray-100 last:border-b-0 dark:border-gray-800"
               >
                 <div className="min-w-0 border-e border-gray-100 px-4 py-3 dark:border-gray-800">
                   <p

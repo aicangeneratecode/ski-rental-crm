@@ -22,28 +22,17 @@ export default function EquipmentMobileList({
   sort,
   onSort,
 }: Props) {
+  const d=useTranslations("dashboard");
   const t = useTranslations("inventory");
   const profileT = useTranslations("equipmentProfile");
   return (
-    <div className="space-y-3 p-3 md:hidden">
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {sortKeys.map((key) => (
-          <Button
-            key={key}
-            type="button"
-            size="sm"
-            variant={sort?.key === key ? "default" : "outline"}
-            className="shrink-0"
-            aria-label={t("sortByColumn", {
-              column:
-                key === "dailyRate" ? t("rateColumn") : t(`fields.${key}`),
-            })}
-            onClick={() => onSort(key)}
-          >
-            {key === "dailyRate" ? t("rateColumn") : t(`fields.${key}`)}{" "}
-            {sort?.key === key ? (sort.direction === "asc" ? "↑" : "↓") : "↕"}
-          </Button>
-        ))}
+    <div className="grid gap-3 p-3 sm:grid-cols-2 lg:hidden">
+      <div className="flex items-center gap-2 sm:col-span-2">
+        <select className="min-w-0 flex-1 border-divider" aria-label={d("sort")} value={sort?.key??""} onChange={e=>onSort(e.target.value as EquipmentSortKey)}>
+          <option value="" disabled>{d("sort")}</option>
+          {sortKeys.map(key=><option key={key} value={key}>{key==="dailyRate"?t("rateColumn"):t("fields."+key)}</option>)}
+        </select>
+        <Button variant="outline" disabled={!sort} aria-label={d("direction")} onClick={()=>sort&&onSort(sort.key)}>{sort?.direction==="desc"?"↓":"↑"}</Button>
       </div>
       {rows.map((item) => (
         <article
@@ -73,12 +62,13 @@ export default function EquipmentMobileList({
                 {formatRsd(item.dailyRate)}
               </dd>
             </div>
+          {item.availableToday&&<div><dt className="text-xs text-gray-500">{d("today")}</dt><dd className="mt-1 font-medium">{d(item.availableToday)}</dd></div>}
           </dl>
           <div className="mt-3 flex flex-wrap gap-2 border-t border-gray-100 pt-3 dark:border-gray-800">
             <Button
               type="button"
               variant="outline"
-              className="flex-1"
+              className="min-w-0 flex-1 px-2"
               onClick={() => onView(item)}
             >
               {profileT("open")}
@@ -86,7 +76,7 @@ export default function EquipmentMobileList({
             <Button
               type="button"
               variant="ghost"
-              className="flex-1"
+              className="min-w-0 flex-1 px-2"
               disabled={readOnly}
               onClick={() => onEdit(item)}
             >

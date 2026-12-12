@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import RentalTable from "./rental-table";
+import { useSyncExternalStore,useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import RentalDatePicker from "@/components/ui/rental-date-picker";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatBookingDate, formatBookingMoney, type BookingCustomer, type BookingEquipment } from "@/lib/bookings/types";
+import { type BookingCustomer, type BookingEquipment } from "@/lib/bookings/types";
 import BookingDetails from "./booking-details";
 import BookingForm from "./booking-form";
 import BookingRentalCard from "./booking-rental-card";
@@ -22,6 +23,17 @@ const sortOptions: RentalSort[] = ["priority", "newest", "startAsc", "startDesc"
 const defaultFilters: RentalFilters = { view: "all", query: "", from: "", to: "", balanceOnly: false, sort: "priority" };
 const selectClasses = "h-10 min-w-0 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-800 outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100";
 
+function subscribeLayout(change:()=>void){
+ window.addEventListener("rental-layout",change);
+ window.addEventListener("storage",change);
+ return ()=>{window.removeEventListener("rental-layout",change);window.removeEventListener("storage",change)}
+}
+function defaultLayout() {return "list" as const}
+function readLayout() {
+ try {return localStorage.getItem("crm.bookingLayout")==="cards"?"cards" as const:defaultLayout()}
+ catch {return defaultLayout()}
+}
+
 export default function Bookings({ initialActive,rows, customers, equipment, today, prefillCustomerId, repeatBookingId, prefillStartDate, prefillEndDate, openBookingId }: Props) {
   const t = useTranslations("bookings");
   const w = useTranslations("bookings.workspace");
@@ -31,20 +43,16 @@ export default function Bookings({ initialActive,rows, customers, equipment, tod
   const [filters, setFilters] = useState<RentalFilters>(initialActive?{...defaultFilters,view:"active"}:defaultFilters);
   const [pageSize, setPageSize] = useState(20);
   const [page, setPage] = useState(1);
-  const [layout, setLayout] = useState<"cards" | "list">(() => {
-    if (typeof window === "undefined") return "cards";
-    try {
-      return localStorage.getItem("crm.bookingLayout") === "list" ? "list" : "cards";
-    } catch { return "cards"; }
-  });
+  const layout=useSyncExternalStore(subscribeLayout,readLayout,defaultLayout);
+  const [temporaryLayout,setTemporaryLayout]=useState<"list"|"cards"|null>(null);
   function changeLayout(value: "cards" | "list") {
-    setLayout(value);
-    try { localStorage.setItem("crm.bookingLayout", value); } catch { /* Use session state. */ }
+    try { localStorage.setItem("crm.bookingLayout", value); window.dispatchEvent(new Event("rental-layout")); }
+    catch {setTemporaryLayout(value)}
   }
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [compact, setCompact] = useState(false);
   const [open, setOpen] = useState(Boolean((prefillStartDate && /^\d{4}-\d{2}-\d{2}$/.test(prefillStartDate)) || (prefillCustomerId&&customers.some(c=>c.id===prefillCustomerId))));
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<"updated"|"saved"|null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(openBookingId && rows.some(row => row.id === openBookingId) ? openBookingId : null);
   const [editing, setEditing] = useState<{ id: string; mode: "edit" | "extend" } | null>(null);
   const [refreshing, startTransition] = useTransition();
@@ -64,7 +72,7 @@ export default function Bookings({ initialActive,rows, customers, equipment, tod
 
   function openEdit(id: string, mode: "edit" | "extend") {
     setSelectedId(null);
-    setSaved(false);
+    setSaved(null);
     setEditing({ id, mode });
   }
 
@@ -82,31 +90,30 @@ export default function Bookings({ initialActive,rows, customers, equipment, tod
 
   return (
     <div className="rentals-workspace space-y-6 text-gray-900 dark:text-gray-100">
-      <header className="flex flex-wrap items-start justify-between gap-5">
+      <header className="flex flex-wrap items-center justify-between gap-5">
         <div>
-          <p className="mb-2 hidden sm:block text-[11px] font-bold uppercase tracking-[0.18em] text-brand-600 dark:text-brand-400">TOP RIDE / RENTALS</p>
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{w("title")}</h1>
-          <p className="mt-2 hidden sm:block text-sm text-gray-500 dark:text-gray-400">{w("subtitle")}</p>
+
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" disabled={refreshing} onClick={refresh}>{w(refreshing ? "refreshing" : "refresh")}</Button>
           <Link href="/calendar" className={buttonVariants({ variant: "outline", size: "sm" })}>{calendarT("title")}</Link>
-          <Button type="button" size="sm" disabled={!canCreate} onClick={() => { setSaved(false); setOpen(true); }}>+ {t("add")}</Button>
+          <Button type="button" size="sm" disabled={!canCreate} onClick={() => { setSaved(null); setOpen(true); }}>+ {t("add")}</Button>
         </div>
       </header>
 
       {!canCreate && <p role="note" className="text-sm text-amber-700 dark:text-amber-400">{t("setupHint")}</p>}
-      {saved && <p role="status" className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">{t("saved")}</p>}
+      {saved && <p role="status" className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">{t(saved)}</p>}
 
-      <div className="hidden grid-cols-2 gap-3 sm:grid lg:grid-cols-5">
+      <div className="hidden grid-cols-5 gap-2 sm:grid lg:gap-3">
         <button type="button" aria-pressed={filters.view === "all"} onClick={() => setFilter("view", "all")}
-          className={`rounded-2xl border p-4 text-start shadow-theme-xs transition-colors hover:border-brand-300 dark:hover:border-brand-700 ${filters.view === "all" ? "border-brand-400 bg-brand-50 dark:border-brand-700 dark:bg-brand-500/10" : "border-gray-200 bg-white dark:border-gray-800 dark:bg-surface"}`}>
+          className={`rounded-2xl border p-2.5 lg:p-4 text-start shadow-theme-xs transition-colors hover:border-brand-300 dark:hover:border-brand-700 ${filters.view === "all" ? "border-brand-400 bg-brand-50 dark:border-brand-700 dark:bg-brand-500/10" : "border-gray-200 bg-white dark:border-gray-800 dark:bg-surface"}`}>
           <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{w("metrics.all")}</span>
           <strong className="mt-2 block text-2xl font-bold tabular-nums">{counts.all}</strong>
         </button>
         {highlights.map((view) => (
           <button key={view} type="button" aria-pressed={filters.view === view} onClick={() => setFilter("view", view)}
-            className={`rounded-2xl border p-4 text-start shadow-theme-xs transition-colors hover:border-brand-300 dark:hover:border-brand-700 ${filters.view === view ? "border-brand-400 bg-brand-50 dark:border-brand-700 dark:bg-brand-500/10" : "border-gray-200 bg-white dark:border-gray-800 dark:bg-surface"}`}>
+            className={`rounded-2xl border p-2.5 lg:p-4 text-start shadow-theme-xs transition-colors hover:border-brand-300 dark:hover:border-brand-700 ${filters.view === view ? "border-brand-400 bg-brand-50 dark:border-brand-700 dark:bg-brand-500/10" : "border-gray-200 bg-white dark:border-gray-800 dark:bg-surface"}`}>
             <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{w(`metrics.${view}`)}</span>
             <strong className={`mt-2 block text-2xl font-bold tabular-nums ${view === "attention" && counts[view] > 0 ? "text-red-600 dark:text-red-400" : ""}`}>{counts[view]}</strong>
           </button>
@@ -122,8 +129,8 @@ export default function Bookings({ initialActive,rows, customers, equipment, tod
             {w("mobileFilters")}{(filters.from || filters.to || filters.balanceOnly || filters.sort !== defaultFilters.sort) && " •"}
           </Button>
         </div>
-        <div className="hidden gap-1 overflow-x-auto sm:flex border-b border-gray-100 p-3 dark:border-gray-800">
-          {views.map((view) => (
+        <div className="hidden gap-1 flex-wrap sm:flex border-b border-gray-100 p-3 dark:border-gray-800">
+          {views.filter(view=>view!=="all"&&!highlights.includes(view)).map((view) => (
             <button key={view} type="button" aria-pressed={filters.view === view}
               onClick={() => setFilter("view", view)}
               className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm ${filters.view === view ? "bg-brand-700 text-white shadow-theme-xs dark:bg-brand-400 dark:text-gray-950" : "text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"}`}>
@@ -133,7 +140,7 @@ export default function Bookings({ initialActive,rows, customers, equipment, tod
           ))}
         </div>
 
-        <div className="grid gap-2 p-3 sm:gap-3 sm:p-4 md:grid-cols-[minmax(240px,1fr)_minmax(190px,230px)_auto] md:items-end">
+        <div className="grid gap-2 p-3 sm:gap-3 sm:p-4 lg:grid-cols-[minmax(200px,1fr)_minmax(190px,230px)_auto] lg:items-end">
           <div>
             <label htmlFor="rental-search" className="sr-only sm:not-sr-only sm:mb-1.5 sm:block text-xs font-semibold text-gray-500 dark:text-gray-400">{w("searchLabel")}</label>
             <Input id="rental-search" value={filters.query} onChange={(event) => setFilter("query", event.target.value)}
@@ -176,12 +183,12 @@ export default function Bookings({ initialActive,rows, customers, equipment, tod
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p role="status" className="text-sm font-semibold text-gray-800 dark:text-gray-200">{w("found", { found: filtered.length, total: rows.length })}</p>
-          <p className="mt-1 hidden text-xs text-gray-500 sm:block">{w("dateNotice")}</p>
+
         </div>
         <div role="group" aria-label={w("displayMode")} className="inline-flex rounded-xl border border-gray-200 bg-white p-0.5 dark:border-gray-700 dark:bg-gray-900">
           {(["cards", "list"] as const).map(mode => (
-            <Button key={mode} size="sm" variant={layout === mode ? "default" : "ghost"} type="button"
-              aria-pressed={layout === mode} onClick={() => changeLayout(mode)}>{w(mode)}</Button>
+            <Button key={mode} size="sm" variant={(temporaryLayout??layout) === mode ? "default" : "ghost"} type="button"
+              aria-pressed={(temporaryLayout??layout) === mode} onClick={() => changeLayout(mode)}>{w(mode)}</Button>
           ))}
         </div>
         <label className="flex items-center gap-2 text-xs text-gray-500">
@@ -199,20 +206,9 @@ export default function Bookings({ initialActive,rows, customers, equipment, tod
           <p className="mt-2 text-sm text-gray-500">{t("layout.emptyHint")}</p>
           {rows.length > 0 && <Button type="button" variant="outline" className="mt-5" onClick={reset}>{t("layout.reset")}</Button>}
         </div>
-      ) : layout === "list" ? (
-        <ul className="divide-y divide-gray-200 overflow-hidden rounded-xl border border-gray-200 bg-white dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-900">
-          {shown.map(row => (
-            <li key={row.id}>
-              <button type="button" onClick={() => setSelectedId(row.id)}
-                className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2.5 text-start hover:bg-brand-50 focus-visible:outline-offset-[-2px] dark:hover:bg-gray-800 sm:px-4">
-                <span className="truncate text-sm font-semibold">{row.customerName}</span>
-                <span className="text-sm font-semibold tabular-nums">{formatBookingMoney(row.total)}</span>
-                <span className="text-xs text-gray-600 dark:text-gray-300">{formatBookingDate(row.startDate)} — {formatBookingDate(row.endDate)}</span>
-                <span className="text-end text-xs text-gray-600 dark:text-gray-300">{t(`statuses.${row.status}`)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      ) : (temporaryLayout??layout) === "list" ? (
+        <RentalTable rows={shown} today={today} compact={compact} onEdit={openEdit} onOpen={setSelectedId}/>
+
       ) : (
         <div className={compact ? "space-y-2" : "space-y-3"}>
           {shown.map((row) => <BookingRentalCard key={row.id} row={row} today={today} compact={compact} onOpen={setSelectedId} onEdit={openEdit} />)}
@@ -233,8 +229,8 @@ export default function Bookings({ initialActive,rows, customers, equipment, tod
       )}
 
       {selected && <BookingDetails key={selected.id} booking={selected} onEdit={openEdit} onClose={() => setSelectedId(null)} />}
-      {editingBooking && <BookingForm key={`${editingBooking.id}-${editingBooking.version}-${editing?.mode}`} booking={editingBooking} editMode={editing?.mode} customers={customers} equipment={equipment} onClose={() => setEditing(null)} onSaved={() => setSaved(true)} />}
-      {open && <BookingForm customers={customers} equipment={equipment} initialCustomerId={prefillCustomerId} repeatFrom={repeatFrom} initialStartDate={prefillStartDate} initialEndDate={prefillEndDate} onClose={() => setOpen(false)} onSaved={() => setSaved(true)} />}
+      {editingBooking && <BookingForm key={`${editingBooking.id}-${editingBooking.version}-${editing?.mode}`} booking={editingBooking} editMode={editing?.mode} customers={customers} equipment={equipment} onClose={() => setEditing(null)} onSaved={() => setSaved("updated")} />}
+      {open && <BookingForm customers={customers} equipment={equipment} initialCustomerId={prefillCustomerId} repeatFrom={repeatFrom} initialStartDate={prefillStartDate} initialEndDate={prefillEndDate} onClose={() => setOpen(false)} onSaved={() => setSaved("saved")} />}
     </div>
   );
 }

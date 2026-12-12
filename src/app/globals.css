@@ -404,10 +404,12 @@ body {
     border-radius: var(--radius-lg);
   }
 }
+@keyframes tr-chart { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes tr-enter {
   from { opacity: .45; transform: translateY(4px); }
 }
 @media screen and (prefers-reduced-motion:no-preference) {
+  .topride-shell canvas { animation: tr-chart .32s ease-out; }
   .topride-shell > *, .topride-kpi { animation: tr-enter .18s ease-out; }
 }
 @media (prefers-reduced-motion:reduce) {
@@ -568,8 +570,8 @@ body {
   }
   [data-slot="dialog-content"] {
     top: calc(var(--mobile-viewport-top, 0px) + 8px);
-    transform: translateX(-50%);
-    translate: none;
+    bottom: auto;
+    margin-block: 0;
     max-height: calc(var(--mobile-viewport-height, 100dvh) - 16px);
     max-width: calc(100% - 16px);
     padding: 16px;
@@ -610,7 +612,6 @@ body {
     top: var(--mobile-viewport-top, 0px);
     inset-inline-start: 0;
     transform: none;
-    translate: none;
     width: 100%;
     max-width: 100%;
     height: var(--mobile-viewport-height, 100dvh);
@@ -624,8 +625,7 @@ body {
     padding: max(16px, env(safe-area-inset-top)) 16px 0;
   }
   .booking-form-header [data-slot="dialog-description"] {
-    font-size: 12px;
-    line-height: 1.4;
+    display: none;
   }
   .booking-form-scroll {
     padding: 0 16px 16px;
@@ -682,7 +682,7 @@ body {
   }
 }
 
-@media screen and (max-width: 639px) {
+@media screen and (max-width: 900px) {
   .mobile-report-table {
     display: block;
     width: 100%;
@@ -734,14 +734,13 @@ body {
 @media screen and (max-height: 500px) and (pointer: coarse) {
   [data-slot="dialog-content"] {
     top: calc(var(--mobile-viewport-top, 0px) + 8px);
-    translate: -50% 0;
-    transform: none;
+    bottom: auto;
+    margin-block: 0;
     max-height: calc(var(--mobile-viewport-height, 100dvh) - 16px);
   }
   [data-slot="dialog-content"].booking-form-dialog {
     top: var(--mobile-viewport-top, 0px);
     inset-inline-start: 0;
-    translate: none;
     transform: none;
     width: 100%;
     max-width: 100%;
@@ -779,7 +778,6 @@ body {
     background-color: var(--tr-surface);
     animation: none;
     transform: none;
-    translate: none;
   }
 
   /* One scroll surface keeps both the content and actions reachable at any height. */
@@ -850,7 +848,42 @@ body {
     padding: 6px 8px;
     gap: 4px;
   }
+  .booking-form-header {padding-inline-end:12px; gap:2px;}
+  .booking-form-header nav {column-gap:.75rem;}
   .booking-form-header, .booking-form-scroll {
     padding-inline: 12px;
   }
 }
+
+.rental-table :is(th,td) { padding: .875rem .65rem; }
+.rental-table[data-compact="true"] td { padding-block: .4rem; }
+.rental-table td:nth-child(2) { font-size: .8125rem; }
+.rental-table :is(td:nth-child(4),td:nth-child(5)) > span { display:none; }
+.rental-table td:first-child { max-width: 14rem; padding-inline-start: 1rem; }
+.rental-table td:last-child { width: 17rem; }
+@media screen and (max-width: 1023px) {
+  .rental-table, .rental-table tbody { display:block; }
+  .rental-table thead { display:none; }
+  .rental-table tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:.4rem; }
+  .rental-table td:first-child, .rental-table td:last-child { width:auto; max-width:none; grid-column:1/-1; padding-inline-start:.65rem; }
+  .rental-table td { padding-block:.4rem; min-width:0; }
+  .rental-table :is(td:nth-child(4),td:nth-child(5)) > span { display:block; font-weight:400; font-size:.75rem; color:var(--color-gray-500); }
+  .rental-table td:nth-child(2) > span {display:inline;}
+  .rental-table td:nth-child(odd):not(:first-child) {text-align:end;}
+  .rental-table td:last-child :is(a,button){min-width:44px;min-height:44px;}
+}
+@media screen and (min-width: 1024px) {
+  .booking-form-dialog[data-slot="dialog-content"] { max-width: min(74rem, 96vw); }
+  .booking-form-scroll {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(18rem, 1fr);
+    align-items: start;
+    gap: 1rem;
+  }
+  .booking-form-scroll > fieldset { min-width:0; grid-row: span 5; }
+  .booking-form-scroll > section[aria-live] { position:sticky; top:0; max-height: min(59dvh, 38rem); overflow-y:auto; }
+  .booking-form-scroll > [role=alert] { grid-column: 1 / -1; }
+}
+.booking-form-scroll { scroll-behavior:smooth; }
+.booking-form-scroll :is(section,fieldset,div)[id] { scroll-margin-top: .5rem; }
+@media (prefers-reduced-motion:reduce) { .booking-form-scroll {scroll-behavior:auto;} }
