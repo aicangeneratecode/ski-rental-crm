@@ -1,4 +1,5 @@
 import { Prisma } from "@/generated/prisma/client";
+import { isProtection } from "@/lib/equipment/protection";
 import { getDb } from "@/lib/db";
 import { getBelgradeDate } from "./today";
 import type { BookingAction, StatusError } from "./status-schema";
@@ -46,7 +47,9 @@ export async function changeBookingStatusRecord(
                 select: {
                   equipmentId: true,
                   quantity: true,
-                  equipment: { select: { status: true, pooled: true } },
+                  equipment: {
+                    select: { status: true, pooled: true, tariff: true },
+                  },
                 },
               },
             },
@@ -82,6 +85,70 @@ export async function changeBookingStatusRecord(
               booking.items.some((item) => item.equipment.status !== "READY")
             ) {
               throw new StatusChangeError("equipmentUnavailable");
+            }
+
+            // Actual handover can differ from the reserved dates. Recheck the
+            // shared stock inside this transaction, before recording any payment.
+            const requested = new Map<string, number>();
+            for (const { equipment, quantity } of booking.items) {
+              if (isProtection(equipment.tariff)) {
+                requested.set(
+                  equipment.tariff,
+                  (requested.get(equipment.tariff) ?? 0) + quantity,
+                );
+              }
+            }
+            if (requested.size) {
+              const codes = [...requested.keys()];
+              const day = new Date(today + "T00:00:00Z");
+              const limits = await tx.tariffRate.findMany({
+                where: { code: { in: codes } },
+                select: { code: true, stockLimit: true },
+              });
+              const occupied = await tx.bookingItem.findMany({
+                where: {
+                  equipment: { tariff: { in: codes } },
+                  booking: {
+                    archivedAt: null,
+                    id: { not: id },
+                    OR: [
+                      { status: "ISSUED" },
+                      {
+                        status: "RESERVED",
+                        startDate: { lte: day },
+                        endDate: { gte: day },
+                      },
+                    ],
+                  },
+                },
+                select: {
+                  equipment: { select: { tariff: true } },
+                  quantity: true,
+                  booking: { select: { status: true } },
+                },
+              });
+              for (const [code, count] of requested) {
+                const limit =
+                  limits.find((l) => l.code === code)?.stockLimit ?? 4;
+                const used = occupied.filter(
+                  (item) => item.equipment.tariff === code,
+                );
+                const inUse = used.reduce(
+                  (sum, item) =>
+                    sum +
+                    (item.booking.status === "ISSUED" ? item.quantity : 0),
+                  0,
+                );
+                if (count > limit)
+                  throw new StatusChangeError("equipmentUnavailable");
+                if (count + inUse > limit)
+                  throw new StatusChangeError("stillIssued");
+                if (
+                  today < start &&
+                  used.reduce((sum, item) => sum + item.quantity, count) > limit
+                )
+                  throw new StatusChangeError("equipmentReservedToday");
+              }
             }
 
             const stillIssued = await tx.bookingItem.findFirst({
@@ -127,18 +194,28 @@ export async function changeBookingStatusRecord(
           if (action === "issue" || action === "return") {
             if (action === "issue") {
               const payments = await tx.payment.findMany({
-                where: { bookingId: id }, select: { kind: true, amount: true },
+                where: { bookingId: id },
+                select: { kind: true, amount: true },
               });
-              const netPaid = payments.reduce((sum, p) =>
-                sum + (p.kind === "PAYMENT" ? p.amount : -p.amount), 0);
+              const netPaid = payments.reduce(
+                (sum, p) => sum + (p.kind === "PAYMENT" ? p.amount : -p.amount),
+                0,
+              );
               const balance = Math.max(0, booking.total - netPaid);
               if (!Number.isSafeInteger(debt) || debt < 0 || debt > balance)
                 throw new StatusChangeError("invalid");
               if (balance > debt) {
-                await tx.payment.create({ data: {
-                  bookingId: id, createdById: staffId, requestId: crypto.randomUUID(),
-                  kind: "PAYMENT", method, amount: balance - debt, note: "Оплата при выдаче",
-                } });
+                await tx.payment.create({
+                  data: {
+                    bookingId: id,
+                    createdById: staffId,
+                    requestId: crypto.randomUUID(),
+                    kind: "PAYMENT",
+                    method,
+                    amount: balance - debt,
+                    note: "Оплата при выдаче",
+                  },
+                });
               }
             }
             await tx.equipmentMaintenance.createMany({
