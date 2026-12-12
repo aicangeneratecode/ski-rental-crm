@@ -12,6 +12,7 @@ export type EquipmentFamily = {
 /** Group truly identical model/size/tariff/rate units; never combine sizes. */
 export function groupEquipmentFamilies(
   equipment: BookingEquipment[],
+  sort: FamilySort = "sizeAsc",
 ): EquipmentFamily[] {
   const groups = new Map<string, EquipmentFamily>();
   for (const item of equipment) {
@@ -36,37 +37,53 @@ export function groupEquipmentFamilies(
     }
     family.units.push(item);
   }
-  const sizeNumber = (value: string) => {
-    const match = value.match(/\d+(?:[.,]\d+)?/);
-    return match ? Number(match[0].replace(",", ".")) : Number.POSITIVE_INFINITY;
-  };
+  return [...groups.values()].sort((a, b) => compareFamilies(a, b, sort));
+}
 
-  return [...groups.values()].sort((a, b) => {
-    const aCategory = a.tariff.startsWith("ski-")
-      ? "skis"
-      : a.tariff.startsWith("board-")
-        ? "boards"
-        : "";
-    const bCategory = b.tariff.startsWith("ski-")
-      ? "skis"
-      : b.tariff.startsWith("board-")
-        ? "boards"
-        : "";
+export const familySorts = [
+  "sizeAsc",
+  "sizeDesc",
+  "nameAsc",
+  "nameDesc",
+  "priceAsc",
+  "priceDesc",
+] as const;
+export type FamilySort = (typeof familySorts)[number];
 
-    if (aCategory && aCategory === bCategory) {
-      return (
-        sizeNumber(a.size) - sizeNumber(b.size) ||
-        a.name.localeCompare(b.name, "ru") ||
-        a.dailyRate - b.dailyRate
-      );
-    }
+const natural = new Intl.Collator("ru", { numeric: true, sensitivity: "base" });
 
-    return (
-      a.name.localeCompare(b.name, "ru") ||
-      a.size.localeCompare(b.size, "ru", { numeric: true }) ||
-      a.dailyRate - b.dailyRate
-    );
-  });
+function length(size: string) {
+  // Parse the actual size field (e.g. 156W, 162 см or 26,5), never model numbers.
+  const value = size.match(/\d+(?:[.,]\d+)?/)?.[0];
+  return value ? Number(value.replace(",", ".")) : null;
+}
+
+function compareSizes(a: string, b: string, direction: number) {
+  const left = length(a);
+  const right = length(b);
+  if (left !== null && right !== null) return (left - right) * direction;
+  // Missing lengths go last in both directions.
+  if (left !== null || right !== null) return left === null ? 1 : -1;
+  if (!a.trim() || !b.trim()) return Number(!a.trim()) - Number(!b.trim());
+  return natural.compare(a, b) * direction;
+}
+
+function compareFamilies(
+  a: EquipmentFamily,
+  b: EquipmentFamily,
+  sort: FamilySort,
+) {
+  const direction = sort.endsWith("Desc") ? -1 : 1;
+  const byName = natural.compare(a.name, b.name);
+  const byRate = a.dailyRate - b.dailyRate;
+  const bySize = compareSizes(
+    a.size,
+    b.size,
+    sort.startsWith("size") ? direction : 1,
+  );
+  if (sort.startsWith("name")) return byName * direction || bySize || byRate;
+  if (sort.startsWith("price")) return byRate * direction || bySize || byName;
+  return bySize || byName || byRate;
 }
 
 /** Chooses a concrete unused unit; the server still checks it when saving. */

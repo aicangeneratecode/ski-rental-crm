@@ -53,3 +53,28 @@ test("protection availability considers the busiest day, edits and unreturned ge
   assert.equal(isProtection("helmet"),false);
   assert.equal(isProtection("goggles"),false);
 });
+
+test("size sorting spans tariffs, accepts wide and decimal sizes and leaves unknowns last", () => {
+  for (const kind of ["ski", "board"]) {
+    const rows = ["165W", "—", "160 см", "99", "160,5", "160"].map((size,i)=>({
+      ...make(String(i),String(i),size), tariff:kind+(i%2?"-premium":"-extreme"),
+      name:["A","B","C","Z","E","Super 8"][i],
+    }));
+    assert.deepEqual(groupEquipmentFamilies(rows).map(f=>f.size),["99","160 см","160","160,5","165W","—"]);
+    assert.deepEqual(groupEquipmentFamilies(rows,"sizeDesc").map(f=>f.size),["165W","160,5","160 см","160","99","—"]);
+  }
+});
+
+test("switching model and rate order preserves duplicate units and keeps the source unchanged",()=>{
+  const rows = [
+    {...make("a","03","165"), name:"Z",dailyRate:1000},
+    {...make("b","02","149"), name:"A",dailyRate:2000},
+    {...make("c","01","149"), name:"A",dailyRate:2000},
+  ];
+  for(const sort of ["nameAsc","nameDesc","priceAsc","priceDesc"] as const){
+    const result=groupEquipmentFamilies(rows,sort);
+    assert.deepEqual(result.map(f=>f.name), sort==="nameAsc"||sort==="priceDesc"?["A","Z"]:["Z","A"]);
+    assert.equal(firstAvailableUnit(result.find(f=>f.name==="A")!,new Set(["c"]),()=>false)?.id,"b");
+  }
+  assert.deepEqual(rows.map(r=>r.code),["03","02","01"]);
+});
