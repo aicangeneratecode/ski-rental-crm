@@ -73,7 +73,7 @@ async function loadCustomers(): Promise<CustomerListRow[]> {
   });
 }
 
-export default async function Page() {
+export default async function Page({searchParams}:{searchParams: Promise<{id?:string;debt?:string}>}) {
   await requireStaff();
   setRequestLocale("ru");
 
@@ -87,5 +87,6 @@ export default async function Page() {
       </ComponentCard>
     );
   }
-  return <Customers rows={rows} />;
+  const {id,debt} = await searchParams;
+  return <Customers key={id??debt} initialId={id} initialDebt={debt==="1"} rows={rows} />;
 }

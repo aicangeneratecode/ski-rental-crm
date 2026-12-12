@@ -4,6 +4,9 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 
 import { Link, useRouter } from "@/i18n/navigation";
+import OverviewPanel,{Events} from "./overview";
+import type {Overview} from "@/lib/reports/overview";
+import {RegenerateIcon} from "@/icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import BookingActions from "@/components/main/bookings/booking-actions";
@@ -20,6 +23,7 @@ import {
 } from "@/lib/bookings/types";
 
 type Props = {
+  overview:Overview|null;
   rows: (BookingRow & { netPaid: number })[];
   today: string;
 };
@@ -44,7 +48,8 @@ const colors: Record<TodayKind, string> = {
     "bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300",
 };
 
-export default function TodayDashboard({ rows, today }: Props) {
+export default function TodayDashboard({ rows, today,overview }: Props) {
+ const d=useTranslations("dashboard");
   const t = useTranslations("todayLive");
   const bookingsT = useTranslations("bookings");
   const router = useRouter();
@@ -102,112 +107,35 @@ export default function TodayDashboard({ rows, today }: Props) {
   }
 
   return (
-    <div className="space-y-3 sm:space-y-7 text-gray-900 dark:text-gray-100">
-      <header className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-        <div>
-          <p className="text-sm text-gray-500">
-            {formatBookingDate(today)} <span className="hidden sm:inline">· Europe/Belgrade</span>
-          </p>
-          <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{t("title")}</h1>
-          <p className="mt-2 hidden text-sm text-gray-500 sm:block">
-            {t("description")}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={refreshing}
-            onClick={refresh}
-          >
-            {t(refreshing ? "refreshing" : "refresh")}
-          </Button>
-          <Link href="/bookings" className={buttonVariants()}>
-            {t("bookings")}
-          </Link>
-        </div>
-      </header>
-
-      <section className="topride-surface rounded-2xl border border-brand-200 bg-brand-50/60 p-4 dark:border-brand-900 dark:bg-brand-950/30 sm:p-5" aria-label={t("moneySummary")}>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-sm font-medium text-gray-600 dark:text-gray-300">{t("moneyToCollect")}</p>
-            <p className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums sm:text-4xl">{formatBookingMoney(moneyToCollect)}</p>
-          </div>
-          <span className="text-xs text-gray-500">{t("moneySummaryHint")}</span>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-brand-200/70 pt-3 text-sm dark:border-brand-900">
-          <div>
-            <p className="text-xs text-gray-500">{t("pickupMoney")}</p>
-            <p className="mt-1 font-semibold tabular-nums">{formatBookingMoney(pickupBalance)}</p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-500">{t("returnMoney")}</p>
-            <p className="mt-1 font-semibold tabular-nums">{formatBookingMoney(returnBalance)}</p>
-          </div>
-        </div>
-      </section>
-
-      <div className="hidden gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-4">
-        {kinds.map((kind) => (
-          <button
-            key={kind}
-            type="button"
-            aria-pressed={filter === kind}
-            onClick={() => setFilter(kind)}
-            className={`topride-kpi rounded-2xl border bg-white p-4 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 dark:bg-[#1b1e21] sm:p-5 ${
-              filter === kind
-                ? "border-brand-500 bg-brand-50/40 ring-1 ring-brand-500 dark:bg-brand-500/10"
-                : "border-[#e9e6e1] dark:border-[#313337]"
-            }`}
-          >
-            <span className="block text-sm text-gray-500">
-              {t(kind)}
-            </span>
-            <span className="mt-3 block text-3xl font-extrabold tracking-tight tabular-nums">
-              {tasks.filter((task) => task.kind === kind).length}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      <p className="hidden text-xs leading-5 text-gray-500 sm:block">
-        {t("refreshHint")}
-      </p>
-
-      <div className="flex flex-wrap gap-2 sm:gap-3">
-        <select
-          aria-label={t("taskFilter")}
-          value={filter}
-          onChange={event => setFilter(event.target.value as TodayKind | "all")}
-          className="w-full rounded-xl border border-gray-200 bg-white px-3 text-sm font-medium dark:border-gray-700 dark:bg-gray-900 sm:hidden"
-        >
-          <option value="all">{t("all")} · {tasks.length}</option>
-          {kinds.map(kind => (
-            <option key={kind} value={kind}>{t(kind)} · {tasks.filter(task => task.kind === kind).length}</option>
-          ))}
-        </select>
-        <Button
-          type="button"
-          className="hidden sm:inline-flex"
-          variant={filter === "all" ? "default" : "outline"}
-          aria-pressed={filter === "all"}
-          onClick={() => setFilter("all")}
-        >
-          {t("all")} · {tasks.length}
-        </Button>
-
-        <div className="min-w-0 flex-1 basis-64">
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("search")}
-            aria-label={t("search")}
-          />
-        </div>
-      </div>
-
+    <div className="space-y-4 text-gray-900 sm:space-y-5 dark:text-gray-100">
+    <header className="flex flex-wrap items-center justify-between gap-2">
+    <div><h1>{d("title")}</h1>
+    <p className="mt-1 text-sm text-gray-500">{new Date(today+"T12:00:00Z").toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Belgrade"})} · {formatBookingDate(today).slice(-4)}</p></div>
+    <div className="flex gap-2">
+    {tasks.some(task=>task.kind==="overdue")&&<a href="#tasks" onClick={()=>{setFilter("overdue");setQuery("")}} className="inline-flex min-h-10 items-center rounded-lg bg-red-500/10 px-3 text-sm font-semibold text-red-700 dark:text-red-300">{d("late")} · {tasks.filter(task=>task.kind==="overdue").length}</a>}
+    <a href="#tasks" onClick={()=>{setFilter("all");setQuery("")}} className={buttonVariants({variant:"outline",size:"sm"})}>{d("skip")}</a>
+    <Button type="button" variant="outline" size="icon-sm" aria-label={t("refresh")} title={t("refresh")} disabled={refreshing} onClick={refresh}><RegenerateIcon className={refreshing?"animate-spin":""}/></Button></div>
+    </header>
+    {overview?<OverviewPanel data={overview} today={today}/>:<p role="alert">{d("unavailable")}</p>}
+    <section id="tasks" className="scroll-mt-24 space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+    <h2 className="text-xl font-bold">{d("tasks")}</h2>
+    <Link href="/bookings" className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">{t("bookings")} →</Link></div>
+    <div className="topride-surface grid gap-3 rounded-2xl border p-3 sm:grid-cols-[auto_1fr] sm:items-center sm:p-4">
+    <div className="flex flex-wrap gap-x-5 gap-y-2">
+    {[[d("balance"),moneyToCollect],[t("pickupMoney"),pickupBalance],[t("returnMoney"),returnBalance]].map(([label,sum])=>
+    <div key={label}><p className="text-xs text-gray-500">{label}</p><strong className="text-sm">{formatBookingMoney(Number(sum))}</strong></div>)}
+    </div>
+    <Input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t("search")} aria-label={t("search")} />
+    </div>
+    <div className="flex flex-wrap gap-2">
+    {(["all",...kinds] as const).map(kind=>{
+    const count=kind==="all"?tasks.length:tasks.filter(task=>task.kind===kind).length;
+    return <Button key={kind} size="sm" type="button" className="px-2.5 text-xs sm:text-sm" variant={filter===kind?"default":"outline"} aria-pressed={filter===kind} onClick={()=>setFilter(kind)}>{t(kind)}
+    <span className={count>0&&kind==="overdue"&&filter!==kind?"rounded-md bg-red-500/15 px-1.5 text-red-600 dark:text-red-300":"opacity-80"}>{count}</span></Button>})}
+    </div>
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(18rem,1fr)]">
+    <div className="min-w-0">
       {visible.length === 0 ? (
         <p
           role="status"
@@ -298,6 +226,10 @@ export default function TodayDashboard({ rows, today }: Props) {
         </div>
       )}
 
+      <p className="mt-3 text-xs text-gray-500">{t("refreshHint")}</p>
+      </div>
+      {overview&&<Events data={overview}/>}
+      </div></section>
       {selected && (
         <BookingDetails
           key={selected.id}

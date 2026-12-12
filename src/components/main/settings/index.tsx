@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { categories } from "@/lib/equipment/tariffs";
 import type { TariffRateRow } from "@/lib/equipment/tariff-settings";
 import type { WorkspaceSnapshot } from "@/lib/settings/workspace";
+import {isProtection} from "@/lib/equipment/protection";
 import TariffEditor from "./tariff-editor";
 import WorkspaceForm from "./workspace-form";
 
@@ -15,17 +16,18 @@ const tabs = ["tariffs", "benefits", "rental", "contacts"] as const;
 const surface = "topride-surface rounded-2xl border p-4 sm:p-5";
 
 export default function SettingsPanel({
-  rates, settings,
-}: { rates: TariffRateRow[]; settings: WorkspaceSnapshot }) {
+  rates, settings,initialLimits,
+}: { initialLimits:boolean;rates: TariffRateRow[]; settings: WorkspaceSnapshot }) {
+  const d=useTranslations("dashboard");
   const t = useTranslations("settingsPanel");
   const inventory = useTranslations("inventory");
   const [tab, setTab] = useState<(typeof tabs)[number]>("tariffs");
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState(initialLimits?"limits":"all");
   const [message, setMessage] = useState("");
   const search = query.trim().toLocaleLowerCase("ru");
   const visible = rates.filter(row =>
-    (category === "all" || row.category === category) &&
+    (category === "all" || (category==="limits"?isProtection(row.code):row.category === category)) &&
     inventory(`tariffs.${row.code}`).toLocaleLowerCase("ru").includes(search));
 
   const rules = [
@@ -37,9 +39,8 @@ export default function SettingsPanel({
   ];
 
   return (
-    <main className="space-y-5 text-gray-900 dark:text-gray-100">
+    <div className="space-y-5 text-gray-900 dark:text-gray-100">
       <header>
-        <p className="hidden sm:block mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-600 dark:text-brand-400">TOP RIDE / SETTINGS</p>
         <p className="text-sm text-gray-500 dark:text-gray-400">{t("description")}</p>
       </header>
       <nav aria-label={t("title")} className="flex flex-wrap gap-2">
@@ -62,6 +63,7 @@ export default function SettingsPanel({
                 <h2 className="text-lg font-bold">{t("tariffs")}</h2>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500 dark:text-gray-400">{t("realTariffHint")}</p>
               </div>
+              <Button variant={category==="limits"?"default":"outline"} aria-pressed={category==="limits"} size="sm" onClick={()=>{setCategory(category==="limits"?"all":"limits");setQuery("")}}>{d("limits")}</Button>
               <Link href="/equipment" className={buttonVariants({variant:"outline",size:"sm"})}>{t("equipmentLink")}</Link>
             </div>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -70,6 +72,7 @@ export default function SettingsPanel({
               <select value={category} onChange={event=>setCategory(event.target.value)}
                 aria-label={t("category")} className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-800">
                 <option value="all">{t("allCategories")}</option>
+                <option value="limits">{d("limits")}</option>
                 {categories.map(value=><option key={value} value={value}>{inventory(`categories.${value}`)}</option>)}
               </select>
             </div>
@@ -127,6 +130,6 @@ export default function SettingsPanel({
       {tab === "contacts" && (
         <WorkspaceForm key={settings.version} settings={settings} onSaved={()=>setMessage(t("contactsSaved"))}/>
       )}
-    </main>
+    </div>
   );
 }

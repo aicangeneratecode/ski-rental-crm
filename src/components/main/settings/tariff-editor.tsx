@@ -1,5 +1,6 @@
 "use client";
 
+import {isProtection} from "@/lib/equipment/protection";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -15,13 +16,14 @@ import {
 export default function TariffEditor({ row, onSaved }: {
   row: TariffRateRow; onSaved: (affected: number) => void;
 }) {
+  const d=useTranslations("dashboard");
   const t = useTranslations("settingsPanel");
   const inventory = useTranslations("inventory");
   const router = useRouter();
   const [value, setValue] = useState(row.rate === null ? "" : String(row.rate));
   const [manual, setManual] = useState(row.rate === null);
   const [applyToReady, setApplyToReady] = useState(false);
-  const hasStockLimit = ["protection-top", "protection-bottom", "kneepads"].includes(row.code);
+  const hasStockLimit = isProtection(row.code);
   const [stockLimit, setStockLimit] = useState(String(row.stockLimit ?? 4));
   const [confirmApply, setConfirmApply] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -54,7 +56,7 @@ export default function TariffEditor({ row, onSaved }: {
   }
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-[#1b1e21]">
+    <div className="topride-surface rounded-2xl border p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-sm font-bold text-gray-900 dark:text-white">
@@ -86,7 +88,7 @@ export default function TariffEditor({ row, onSaved }: {
       </div>
 
       {hasStockLimit && <label className="mt-3 block max-w-40 space-y-1.5 text-xs font-semibold text-gray-600 dark:text-gray-300">
-        Количество на складе
+        {d("limit")}
         <Input type="number" min="0" max="999" step="1" value={stockLimit} disabled={busy}
           onChange={event => setStockLimit(event.target.value)} />
       </label>}

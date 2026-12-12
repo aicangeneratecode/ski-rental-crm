@@ -35,7 +35,7 @@ export default function WorkspaceForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-[#1b1e21]">
+    <form onSubmit={submit} className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-surface">
       <div>
         <h2 className="text-lg font-bold">{t("businessTitle")}</h2>
         <p className="mt-1 text-sm leading-6 text-gray-500">{t("businessHint")}</p>

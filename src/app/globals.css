@@ -6,7 +6,24 @@
 
 @theme {
   --font-*: initial;
-  --font-outfit: Outfit, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-outfit: var(--font-sans);
+  --color-surface: var(--tr-surface);
+  --color-divider: var(--tr-line);
+  --color-gray-950: #0d0d0e;
+  --color-gray-900: #18181a;
+  --color-gray-800: #29292c;
+  --color-gray-700: #404044;
+  --color-gray-600: #59595f;
+  --color-gray-500: #686872;
+  --color-gray-400: #a4a4ae;
+  --color-gray-300: #d1d1d7;
+  --color-gray-200: #e3e3e7;
+  --color-gray-100: #f3f3f5;
+  --color-gray-50: #f9f9fa;
+  --radius-2xl: 1rem;
+  --radius-xl: .75rem;
+  --radius-lg: .55rem;
 
   --breakpoint-*: initial;
   --breakpoint-2xsm: 375px;
@@ -39,14 +56,14 @@
   --color-current: currentColor;
   --color-transparent: transparent;
   --color-white: #ffffff;
-  --color-black: #101828;
+  --color-black: #09090a;
 
   --color-brand-50: #fff5e9;
   --color-brand-100: #ffead2;
   --color-brand-200: #ffd1a3;
   --color-brand-300: #ffb471;
-  --color-brand-400: #fa9540;
-  --color-brand-500: #f47a10;
+  --color-brand-400: #ff903b;
+  --color-brand-500: #ff790d;
   --color-brand-600: #db6208;
   --color-brand-700: #b84c0b;
   --color-brand-800: #913e12;
@@ -227,31 +244,21 @@
   @apply bg-gray-700;
 }
 
-@layer utilities {
-  /* For Remove Date Icon */
-  input[type="date"]::-webkit-inner-spin-button,
-  input[type="time"]::-webkit-inner-spin-button,
-  input[type="date"]::-webkit-calendar-picker-indicator,
-  input[type="time"]::-webkit-calendar-picker-indicator {
-    display: none;
-    -webkit-appearance: none;
-  }
-}
-
 /* TOP RIDE — premium neutral surfaces. Theme follows the existing .dark provider. */
 :root {
   color-scheme: light;
-  --tr-canvas: #f7f6f3;
+  --tr-canvas: #f6f6f7;
   --tr-surface: #ffffff;
   --tr-ink: #242321;
-  --tr-line: #e9e6e1;
+  --tr-line: #e3e3e7;
 }
 html.dark {
   color-scheme: dark;
-  --tr-canvas: #111315;
-  --tr-surface: #1b1e21;
-  --tr-ink: #f5f3ef;
-  --tr-line: #313337;
+  --color-gray-500: #9999a3;
+  --tr-canvas: #0e0e10;
+  --tr-surface: #19191c;
+  --tr-ink: #fafafa;
+  --tr-line: #303034;
 }
 body {
   background: var(--tr-canvas);
@@ -261,7 +268,7 @@ body {
 [data-slot="sidebar-inset"] {
   background: var(--tr-canvas);
 }
-[data-sidebar="sidebar-inner"],
+[data-slot="sidebar-inner"],
 [data-slot="sidebar"][data-mobile="true"] {
   background: var(--tr-surface);
 }
@@ -270,8 +277,7 @@ body {
 }
 .topride-header {
   border-color: var(--tr-line);
-  background: color-mix(in srgb, var(--tr-surface) 94%, transparent);
-  backdrop-filter: blur(18px);
+  background: var(--tr-canvas);
 }
 .topride-login {
   background:
@@ -289,7 +295,7 @@ body {
 }
 @media (min-width: 768px) {
   .topride-shell {
-    padding: 34px 42px 80px;
+    padding: 26px clamp(22px, 2.4vw, 42px) 64px;
   }
 }
 .topride-shell :is(h1, h2, h3) {
@@ -341,25 +347,76 @@ body {
   }
 }
 
-/* TOP RIDE — restrained UI polish. Uses existing palette, no new visual assets. */
-.topride-nav-item {
-  position: relative;
-  min-height: 42px;
-  border-radius: 12px;
-  transition:
-    background-color 160ms ease,
-    color 160ms ease;
+/* Navigation and shared surfaces */
+.top-ride-nav-item {
+  min-height: 45px;
+  border-radius: .625rem;
+  transition: color 150ms ease, background-color 150ms ease;
 }
-.topride-nav-item-active::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  top: 50%;
-  width: 3px;
-  height: 22px;
-  border-radius: 0 3px 3px 0;
+.top-ride-nav-item svg { width: 1.25rem; height: 1.25rem; }
+.top-ride-nav-item-active, .top-ride-nav-item-active:hover {
   background: var(--color-brand-500);
-  transform: translateY(-50%);
+  color: var(--color-gray-950);
+  font-weight: 650;
+}
+.top-ride-nav-item-active > span { color: inherit; }
+.topride-shell h1 {
+  font-size: clamp(1.55rem, 2.2vw, 2rem);
+  line-height: 1.2;
+  font-weight: 700;
+}
+.topride-shell :is(h1,h2,h3) { text-wrap: balance; }
+.topride-shell, [data-slot="sheet-content"], [data-slot="dialog-content"] {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.topride-shell th { background: color-mix(in srgb, var(--tr-ink) 3%, var(--tr-surface)); }
+:where(button,a,summary,[role="button"]):focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+@media screen {
+  :is([data-slot="dialog-content"],[data-slot="sheet-content"]) {
+    background-color: var(--tr-surface);
+    border-color: var(--tr-line);
+  }
+  :is(.topride-shell,.topride-login,[role="dialog"],[role="alertdialog"]) :is([data-slot="input"],select,textarea) {
+    max-width: 100%;
+    min-width: 0;
+    border-radius: .625rem;
+    background-color: var(--tr-canvas);
+  }
+  select { padding-inline-end: 2.2rem !important; }
+  :is([data-slot="input"],select,textarea):focus:not([aria-invalid="true"]) {
+    border-color: var(--color-brand-500);
+    box-shadow: var(--shadow-focus-ring);
+  }
+  [role="alert"]:not(:empty) {
+    padding: .65rem .875rem;
+    border-radius: var(--radius-lg);
+    background-color: color-mix(in srgb,var(--color-red-500) 10%,var(--tr-surface));
+  }
+  .dark [role="alert"] { color: var(--color-red-300); }
+  :is(button,[role="button"]):disabled { opacity: .62; }
+  .topride-shell [role="status"]:is(.text-emerald-700,.text-brand-600) {
+    background: color-mix(in srgb,var(--color-emerald-500) 10%,var(--tr-surface));
+    padding: .75rem 1rem;
+    border-radius: var(--radius-lg);
+  }
+}
+@keyframes tr-chart { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes tr-enter {
+  from { opacity: .45; transform: translateY(4px); }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .topride-shell canvas { animation: tr-chart .32s ease-out; }
+  .topride-shell > *, .topride-kpi { animation: tr-enter .18s ease-out; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
 }
 .topride-surface {
   border-color: var(--tr-line);
@@ -401,7 +458,7 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .topride-nav-item,
+  .top-ride-nav-item,
   .topride-data-table tbody tr {
     transition: none;
   }
@@ -513,8 +570,8 @@ body {
   }
   [data-slot="dialog-content"] {
     top: calc(var(--mobile-viewport-top, 0px) + 8px);
-    transform: translateX(-50%);
-    translate: none;
+    bottom: auto;
+    margin-block: 0;
     max-height: calc(var(--mobile-viewport-height, 100dvh) - 16px);
     max-width: calc(100% - 16px);
     padding: 16px;
@@ -555,7 +612,6 @@ body {
     top: var(--mobile-viewport-top, 0px);
     inset-inline-start: 0;
     transform: none;
-    translate: none;
     width: 100%;
     max-width: 100%;
     height: var(--mobile-viewport-height, 100dvh);
@@ -569,8 +625,7 @@ body {
     padding: max(16px, env(safe-area-inset-top)) 16px 0;
   }
   .booking-form-header [data-slot="dialog-description"] {
-    font-size: 12px;
-    line-height: 1.4;
+    display: none;
   }
   .booking-form-scroll {
     padding: 0 16px 16px;
@@ -627,7 +682,7 @@ body {
   }
 }
 
-@media screen and (max-width: 639px) {
+@media screen and (max-width: 900px) {
   .mobile-report-table {
     display: block;
     width: 100%;
@@ -679,14 +734,13 @@ body {
 @media screen and (max-height: 500px) and (pointer: coarse) {
   [data-slot="dialog-content"] {
     top: calc(var(--mobile-viewport-top, 0px) + 8px);
-    translate: -50% 0;
-    transform: none;
+    bottom: auto;
+    margin-block: 0;
     max-height: calc(var(--mobile-viewport-height, 100dvh) - 16px);
   }
   [data-slot="dialog-content"].booking-form-dialog {
     top: var(--mobile-viewport-top, 0px);
     inset-inline-start: 0;
-    translate: none;
     transform: none;
     width: 100%;
     max-width: 100%;
@@ -724,7 +778,6 @@ body {
     background-color: var(--tr-surface);
     animation: none;
     transform: none;
-    translate: none;
   }
 
   /* One scroll surface keeps both the content and actions reachable at any height. */
@@ -795,7 +848,42 @@ body {
     padding: 6px 8px;
     gap: 4px;
   }
+  .booking-form-header {padding-inline-end:12px; gap:2px;}
+  .booking-form-header nav {column-gap:.75rem;}
   .booking-form-header, .booking-form-scroll {
     padding-inline: 12px;
   }
 }
+
+.rental-table :is(th,td) { padding: .875rem .65rem; }
+.rental-table[data-compact="true"] td { padding-block: .4rem; }
+.rental-table td:nth-child(2) { font-size: .8125rem; }
+.rental-table :is(td:nth-child(4),td:nth-child(5)) > span { display:none; }
+.rental-table td:first-child { max-width: 14rem; padding-inline-start: 1rem; }
+.rental-table td:last-child { width: 17rem; }
+@media screen and (max-width: 1023px) {
+  .rental-table, .rental-table tbody { display:block; }
+  .rental-table thead { display:none; }
+  .rental-table tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:.4rem; }
+  .rental-table td:first-child, .rental-table td:last-child { width:auto; max-width:none; grid-column:1/-1; padding-inline-start:.65rem; }
+  .rental-table td { padding-block:.4rem; min-width:0; }
+  .rental-table :is(td:nth-child(4),td:nth-child(5)) > span { display:block; font-weight:400; font-size:.75rem; color:var(--color-gray-500); }
+  .rental-table td:nth-child(2) > span {display:inline;}
+  .rental-table td:nth-child(odd):not(:first-child) {text-align:end;}
+  .rental-table td:last-child :is(a,button){min-width:44px;min-height:44px;}
+}
+@media screen and (min-width: 1024px) {
+  .booking-form-dialog[data-slot="dialog-content"] { max-width: min(74rem, 96vw); }
+  .booking-form-scroll {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(18rem, 1fr);
+    align-items: start;
+    gap: 1rem;
+  }
+  .booking-form-scroll > fieldset { min-width:0; grid-row: span 5; }
+  .booking-form-scroll > section[aria-live] { position:sticky; top:0; max-height: min(59dvh, 38rem); overflow-y:auto; }
+  .booking-form-scroll > [role=alert] { grid-column: 1 / -1; }
+}
+.booking-form-scroll { scroll-behavior:smooth; }
+.booking-form-scroll :is(section,fieldset,div)[id] { scroll-margin-top: .5rem; }
+@media (prefers-reduced-motion:reduce) { .booking-form-scroll {scroll-behavior:auto;} }

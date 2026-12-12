@@ -1,5 +1,6 @@
 "use client";
 
+import Trend from "@/components/common/trend";
 import { useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -38,10 +39,11 @@ function cashBuckets(days: CashDay[]) {
   }
   return out;
 }
-const metric="topride-kpi rounded-2xl border bg-white p-4 dark:bg-[#1b1e21]";
+const metric="topride-kpi rounded-2xl border bg-white p-4 dark:bg-surface";
 const panel="topride-surface rounded-2xl border p-4 sm:p-5";
 
-export default function ReportsDashboard({data,today}:{data:ReportData;today:string}) {
+export default function ReportsDashboard({data,today,debt}:{data:ReportData;today:string;debt:number|null}) {
+  const d=useTranslations("dashboard");
   const t=useTranslations("reports");
   const inventory=useTranslations("inventory");
   const payments=useTranslations("payments");
@@ -53,7 +55,6 @@ export default function ReportsDashboard({data,today}:{data:ReportData;today:str
   const valid=/^\d{4}-\d{2}-\d{2}$/.test(from) &&
     /^\d{4}-\d{2}-\d{2}$/.test(to) && from<=to;
   const chart=useMemo(()=>cashBuckets(data.days),[data.days]);
-  const maxBar=Math.max(1,...chart.map(row=>Math.max(Math.abs(row.net),row.received)));
   const maxCategory=Math.max(1,...data.categories.map(row=>row.unitDays));
   const rate=(name:string)=>inventory.has("tariffs."+name)
     ? inventory(("tariffs."+name) as "tariffs.ski-premium"):name;
@@ -75,10 +76,9 @@ export default function ReportsDashboard({data,today}:{data:ReportData;today:str
     {key:"average",value:data.averagePaidBooking,accent:"text-gray-900 dark:text-white"},
   ] as const;
 
-  return <main className="space-y-6 text-gray-900 dark:text-gray-100">
+  return <div className="space-y-6 text-gray-900 dark:text-gray-100">
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p className="hidden sm:block mb-2 text-[11px] font-bold uppercase tracking-[0.19em] text-brand-600 dark:text-brand-400">TOP RIDE / REPORTS</p>
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{t("title")}</h1>
         <p className="hidden sm:block mt-2 text-sm text-gray-500 dark:text-gray-400">{t("subtitle")}</p>
       </div>
@@ -96,7 +96,7 @@ export default function ReportsDashboard({data,today}:{data:ReportData;today:str
       <h2 className="text-sm font-semibold">{t("filterTitle")}</h2>
       <div className="mt-3 flex flex-wrap gap-2">
         {presets.map(p=>(
-          <Button key={p.id} type="button" size="sm" variant="outline" disabled={pending}
+          <Button key={p.id} type="button" size="sm" aria-pressed={p.days.from===data.period.from&&p.days.to===data.period.to} variant={p.days.from===data.period.from&&p.days.to===data.period.to?"default":"outline"} disabled={pending}
             onClick={()=>go(p.days)}>{t(("presets."+p.id) as "presets.month")}</Button>
         ))}
       </div>
@@ -116,11 +116,11 @@ export default function ReportsDashboard({data,today}:{data:ReportData;today:str
       <p className="mt-3 text-xs leading-5 text-gray-500 dark:text-gray-400">{t("periodHint")}</p>
     </section>
 
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label={t("moneyTitle")}>
+    <section className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4" aria-label={t("moneyTitle")}>
       {totals.map(item=>(
         <article key={item.key} className={metric}>
           <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">{t(("metrics."+item.key) as "metrics.net")}</p>
-          <p className={`mt-3 text-2xl font-extrabold tabular-nums tracking-tight ${item.accent}`}>{currency(item.value)}</p>
+          <p className={`mt-3 text-lg sm:text-2xl font-bold tabular-nums tracking-tight ${item.accent}`}>{currency(item.value)}</p>
         </article>
       ))}
     </section>
@@ -134,22 +134,13 @@ export default function ReportsDashboard({data,today}:{data:ReportData;today:str
           </div>
           <span className="text-xs font-semibold text-gray-500">{data.period.from} — {data.period.to}</span>
         </div>
-        <div className="topride-chart-grid mt-5 flex h-44 min-w-0 items-end gap-1.5 overflow-x-auto border-b border-gray-200 pb-1 dark:border-gray-800"
-          role="img" aria-label={t("chartAlt")}>
-          {chart.map(row=>{
-            const positive=row.net>=0;
-            const height=Math.max(row.net===0?2:5,Math.round(Math.abs(row.net)/maxBar*145));
-            return <div key={row.from} className="group flex min-w-[6px] flex-1 items-end justify-center sm:min-w-[10px]"
-              title={t("chartPoint",{from:row.from,to:row.to,received:currency(row.received),refunded:currency(row.refunded),net:currency(row.net)})}>
-              <div className={`w-full max-w-[26px] rounded-t-sm transition-opacity group-hover:opacity-70 ${positive?"bg-brand-500":"bg-rose-500"}`}
-                style={{height}} />
-            </div>;
-          })}
-        </div>
-        <div className="mt-3 flex flex-wrap gap-4 text-xs text-gray-500">
-          <span><span aria-hidden="true" className="me-1 inline-block size-2 rounded-sm bg-brand-500"/>{t("positive")}</span>
-          <span><span aria-hidden="true" className="me-1 inline-block size-2 rounded-sm bg-rose-500"/>{t("negative")}</span>
-          <span>{t(chart.length<data.days.length?"weeklyBuckets":"dailyBuckets")}</span>
+        <Trend label={t("chartAlt")} money points={chart.map(row=>({
+          day:row.from,value:row.net,detail:t("chartPoint",{from:row.from,to:row.to,received:currency(row.received),refunded:currency(row.refunded),net:currency(row.net)})
+        }))}/>
+        <p className="mt-4 text-xs text-gray-500">{t(chart.length<data.days.length?"weeklyBuckets":"dailyBuckets")}</p>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-divider pt-4">
+          <span className="max-w-sm text-sm text-gray-500">{d("debtPeriod")}</span>
+          <strong className="text-lg">{debt===null?d("unavailableDebt"):currency(debt)}</strong>
         </div>
       </section>
 
@@ -174,7 +165,7 @@ export default function ReportsDashboard({data,today}:{data:ReportData;today:str
       </section>
     </div>
 
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label={t("inventoryMetrics")}>
+    <section className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4" aria-label={t("inventoryMetrics")}>
       {([
         ["bookingCount",data.bookingCount],
         ["inventoryUnits",data.inventoryUnits],
@@ -244,5 +235,5 @@ export default function ReportsDashboard({data,today}:{data:ReportData;today:str
     </section>
 
     <p className="text-xs leading-6 text-gray-500 dark:text-gray-400">{t("purgeWarning")}</p>
-  </main>;
+  </div>;
 }

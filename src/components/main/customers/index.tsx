@@ -20,7 +20,7 @@ import CustomerListItem from "./customer-list-item";
 import CustomerMergeDialog from "./customer-merge-dialog";
 
 interface CustomersProps {
-  rows: CustomerListRow[];
+  rows: CustomerListRow[]; initialId?:string;initialDebt:boolean;
 }
 
 const sortFields: CustomerSort[] = ["createdAt", "name", "balance", "rentalCount"];
@@ -28,16 +28,19 @@ const directions: CustomerDirection[] = ["desc", "asc"];
 const balanceFilters: CustomerBalanceFilter[] = ["all", "withBalance", "settled"];
 const selectClass = "h-10 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-800 shadow-theme-xs outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100";
 
-export default function Customers({ rows }: CustomersProps) {
+export default function Customers({ rows,initialId,initialDebt }: CustomersProps) {
   const t = useTranslations("customers");
   const w = useTranslations("customersWorkspace");
   const router = useRouter();
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialId ?? null);
   const [editing, setEditing] = useState<CustomerListRow | "new" | null>(null);
   const [merging, setMerging] = useState<CustomerListRow | null>(null);
   const [saved, setSaved] = useState(false);
   const [refreshing, startTransition] = useTransition();
+  const d=useTranslations("dashboard");
+  const [dueOnly,setDueOnly]=useState(initialDebt);
+  const [more,setMore]=useState(false);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<CustomerSort>("createdAt");
   const [direction, setDirection] = useState<CustomerDirection>("desc");
@@ -47,8 +50,8 @@ export default function Customers({ rows }: CustomersProps) {
 
   const selectedCustomer = rows.find((row) => row.id === selectedId);
   const visible = useMemo(
-    () => filterAndSortCustomers(rows, { query, sort, direction, balanceFilter }),
-    [rows, query, sort, direction, balanceFilter],
+    () => filterAndSortCustomers(dueOnly?rows.filter(r=>r.dueBalance>0):rows, { query, sort, direction, balanceFilter }),
+    [rows,dueOnly, query, sort, direction, balanceFilter],
   );
   const maxPage = Math.max(1, Math.ceil(visible.length / pageSize));
   const currentPage = Math.min(page, maxPage);
@@ -56,7 +59,7 @@ export default function Customers({ rows }: CustomersProps) {
   const withBalanceCount = rows.filter((row) => row.balance > 0).length;
 
   function resetFilters() {
-    setQuery("");
+    setDueOnly(false);setQuery("");
     setSort("createdAt");
     setDirection("desc");
     setBalanceFilter("all");
@@ -74,7 +77,7 @@ export default function Customers({ rows }: CustomersProps) {
     <div className="space-y-5 text-gray-900 dark:text-gray-100">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="hidden sm:block mb-2 text-[11px] font-bold uppercase tracking-[0.19em] text-brand-600 dark:text-brand-400">TOP RIDE / CUSTOMERS</p>
+
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{t("title")}</h1>
           <p className="hidden sm:block mt-2 text-sm text-gray-500 dark:text-gray-400">{w("subtitle")}</p>
         </div>
@@ -89,39 +92,41 @@ export default function Customers({ rows }: CustomersProps) {
       </header>
 
       <div className="flex flex-wrap gap-2">
-        <span className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-medium text-gray-500 shadow-theme-xs dark:border-gray-800 dark:bg-[#1b1e21] dark:text-gray-400">
+        <span className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-medium text-gray-500 shadow-theme-xs dark:border-gray-800 dark:bg-surface dark:text-gray-400">
           {w("totalClients")} <strong className="text-sm font-bold tabular-nums text-gray-900 dark:text-gray-100">{rows.length}</strong>
         </span>
         <button type="button" aria-pressed={balanceFilter === "withBalance"}
-          onClick={() => { setBalanceFilter((value) => value === "withBalance" ? "all" : "withBalance"); setPage(1); }}
+          onClick={() => { setDueOnly(false);setBalanceFilter((value) => value === "withBalance" ? "all" : "withBalance"); setPage(1); }}
           className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-theme-xs transition-colors focus-visible:outline-2 focus-visible:outline-brand-500 ${balanceFilter === "withBalance"
             ? "border-brand-400 bg-brand-50 text-brand-800 dark:border-brand-700 dark:bg-brand-500/15 dark:text-brand-300"
-            : "border-gray-200 bg-white text-gray-600 hover:border-brand-300 dark:border-gray-800 dark:bg-[#1b1e21] dark:text-gray-300"}`}>
+            : "border-gray-200 bg-white text-gray-600 hover:border-brand-300 dark:border-gray-800 dark:bg-surface dark:text-gray-300"}`}>
           {w("withBalance")} <strong className="text-sm font-bold tabular-nums">{withBalanceCount}</strong>
         </button>
+        <Button variant={dueOnly?"default":"outline"} aria-pressed={dueOnly} onClick={()=>{setDueOnly(!dueOnly);setBalanceFilter("all");setPage(1)}}>{d("dueOnly")} · {rows.filter(r=>r.dueBalance>0).length}</Button>
       </div>
 
-      <section aria-label={w("filters")} className="grid gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs dark:border-gray-800 dark:bg-[#1b1e21] md:grid-cols-2 xl:grid-cols-[minmax(220px,1.6fr)_minmax(150px,1fr)_minmax(150px,1fr)_minmax(170px,1fr)]">
+      <section aria-label={w("filters")} className="grid gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs dark:border-gray-800 dark:bg-surface md:grid-cols-2 xl:grid-cols-[minmax(220px,1.6fr)_minmax(150px,1fr)_minmax(150px,1fr)_minmax(170px,1fr)]">
         <label className="min-w-0">
           <span className="mb-1.5 block text-xs font-semibold text-gray-500 dark:text-gray-400">{w("searchLabel")}</span>
           <Input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }}
             placeholder={t("search")} aria-label={t("search")} className="h-10" />
         </label>
-        <label className="min-w-0">
+        <Button className="md:hidden" type="button" variant="outline" aria-expanded={more} onClick={()=>setMore(!more)}>{d("filters")}</Button>
+        <label className={more?"min-w-0":"hidden min-w-0 md:block"}>
           <span className="mb-1.5 block text-xs font-semibold text-gray-500 dark:text-gray-400">{w("sortLabel")}</span>
           <select className={selectClass} value={sort} onChange={(event) => { setSort(event.target.value as CustomerSort); setPage(1); }}>
             {sortFields.map((field) => <option key={field} value={field}>{w(`sort.${field}`)}</option>)}
           </select>
         </label>
-        <label className="min-w-0">
+        <label className={more?"min-w-0":"hidden min-w-0 md:block"}>
           <span className="mb-1.5 block text-xs font-semibold text-gray-500 dark:text-gray-400">{w("directionLabel")}</span>
           <select className={selectClass} value={direction} onChange={(event) => { setDirection(event.target.value as CustomerDirection); setPage(1); }}>
             {directions.map((value) => <option key={value} value={value}>{w(`direction.${value}`)}</option>)}
           </select>
         </label>
-        <label className="min-w-0">
+        <label className={more?"min-w-0":"hidden min-w-0 md:block"}>
           <span className="mb-1.5 block text-xs font-semibold text-gray-500 dark:text-gray-400">{w("balanceLabel")}</span>
-          <select className={selectClass} value={balanceFilter} onChange={(event) => { setBalanceFilter(event.target.value as CustomerBalanceFilter); setPage(1); }}>
+          <select className={selectClass} value={balanceFilter} onChange={(event) => { setDueOnly(false);setBalanceFilter(event.target.value as CustomerBalanceFilter); setPage(1); }}>
             {balanceFilters.map((value) => <option key={value} value={value}>{w(`balanceFilter.${value}`)}</option>)}
           </select>
         </label>
@@ -159,7 +164,7 @@ export default function Customers({ rows }: CustomersProps) {
           </div>
         </section>
       ) : (
-        <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center dark:border-gray-700 dark:bg-[#1b1e21]">
+        <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center dark:border-gray-700 dark:bg-surface">
           <h2 className="font-semibold">{t(rows.length ? "noMatches" : "empty")}</h2>
           <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{t(rows.length ? "search" : "emptyHint")}</p>
           {rows.length > 0 && <Button variant="outline" className="mt-5" onClick={resetFilters}>{t("reset")}</Button>}

@@ -45,6 +45,7 @@ function rentalScope(anchor: string, pane: Pane, mode: PeriodMode) {
 
 export default function RentalCalendar({ rentals, inventory, today }: Props) {
   const t = useTranslations("calendarWorkspace");
+  const inv=useTranslations("inventory");
   const calendarT = useTranslations("calendar");
   const bookT = useTranslations("bookings");
   const router = useRouter();
@@ -106,11 +107,10 @@ export default function RentalCalendar({ rentals, inventory, today }: Props) {
     <div className="space-y-5 text-gray-900 dark:text-gray-100">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="hidden sm:block mb-2 text-[11px] font-bold uppercase tracking-[0.2em] text-brand-600 dark:text-brand-400">TOP RIDE / CALENDAR</p>
           <h1 className="text-3xl font-extrabold tracking-tight">{calendarT("title")}</h1>
           <p className="hidden sm:block mt-1 text-sm text-gray-500 dark:text-gray-400">{t("subtitle")}</p>
         </div>
-        <div role="group" aria-label={t("displayType")} className="flex max-w-full flex-wrap gap-1 rounded-xl border border-gray-200 bg-white p-1 dark:border-gray-700 dark:bg-[#1b1e21]">
+        <div role="group" aria-label={t("displayType")} className="flex max-w-full flex-wrap gap-1 rounded-xl border border-gray-200 bg-white p-1 dark:border-gray-700 dark:bg-surface">
           {panes.map((value) => (
             <button type="button" key={value} aria-pressed={pane === value} onClick={() => setPane(value)}
               className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand-500 sm:text-sm ${pane === value
@@ -122,7 +122,9 @@ export default function RentalCalendar({ rentals, inventory, today }: Props) {
         </div>
       </header>
 
-      <section aria-label={t("filters")} className="rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs dark:border-gray-800 dark:bg-[#1b1e21]">
+      <details className="group rounded-2xl border border-divider bg-surface">
+      <summary className="cursor-pointer px-4 py-3 text-sm font-medium">{t("filters")} · {t("totalCount",{count})}{filtered?" ●":""}</summary>
+      <section aria-label={t("filters")} className="rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs dark:border-gray-800 dark:bg-surface">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <label className="min-w-0 text-xs font-semibold text-gray-500 dark:text-gray-400">
             <span className="mb-1.5 block">{t("inventory")}</span>
@@ -135,7 +137,7 @@ export default function RentalCalendar({ rentals, inventory, today }: Props) {
             <span className="mb-1.5 block">{t("tariff")}</span>
             <select value={filters.tariff} onChange={(e) => setFilter("tariff", e.target.value)} className={selectStyle}>
               <option value="">{t("allTariffs")}</option>
-              {tariffs.map((tariff) => <option value={tariff} key={tariff}>{tariff}</option>)}
+              {tariffs.map((tariff) => <option value={tariff} key={tariff}>{inv("tariffs."+tariff)}</option>)}
             </select>
           </label>
           <label className="min-w-0 text-xs font-semibold text-gray-500 dark:text-gray-400">
@@ -161,9 +163,9 @@ export default function RentalCalendar({ rentals, inventory, today }: Props) {
           {filtered && <Button type="button" size="sm" variant="outline" onClick={() => setFilters(emptyFilters)}>{t("clear")}</Button>}
           <span className="text-xs text-gray-500 dark:text-gray-400">{t("totalCount", { count })}</span>
         </div>
-      </section>
+      </section></details>
 
-      <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs dark:border-gray-800 dark:bg-[#1b1e21]">
+      <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs dark:border-gray-800 dark:bg-surface">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="outline" size="icon-sm" aria-label={t("previous")}
@@ -208,7 +210,7 @@ export default function RentalCalendar({ rentals, inventory, today }: Props) {
             onRental={setSelectedId} onDay={showDay} onCreate={createOnDay} onMove={requestMove} />
         )}
         {pane === "calendar" && (periodMode === "day" || periodMode === "agenda") && (
-          <div className="hidden md:block"><CalendarAgenda anchor={anchor} today={today} mode={periodMode} rentals={visibleRentals} onRental={setSelectedId} /></div>
+          <div className="hidden lg:block"><CalendarAgenda anchor={anchor} today={today} mode={periodMode} rentals={visibleRentals} onRental={setSelectedId} /></div>
         )}
         {pane === "board" && (
           <CalendarBoard anchor={anchor} today={today} rentals={visibleRentals} onRental={setSelectedId} />
@@ -217,7 +219,7 @@ export default function RentalCalendar({ rentals, inventory, today }: Props) {
           <CalendarOccupancy anchor={anchor} today={today} rentals={visibleRentals}
             inventory={visibleInventory} onRental={setSelectedId} />
         )}
-        {pane === "calendar" && <p className="hidden text-xs leading-5 text-gray-500 dark:text-gray-400 md:block">{t("dragHint")}</p>}
+        {pane === "calendar" && <p className="hidden text-xs leading-5 text-gray-500 dark:text-gray-400 lg:block">{t("dragHint")}</p>}
         <p className="text-xs leading-5 text-gray-500 dark:text-gray-400">{t("dateNote")}</p>
       </section>
 

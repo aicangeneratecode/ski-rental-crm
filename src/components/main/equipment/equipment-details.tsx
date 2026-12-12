@@ -138,7 +138,7 @@ export default function EquipmentDetails({
             )}
 
             <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
-              <table className="w-full min-w-[520px] text-sm">
+              <table className="mobile-report-table w-full min-w-[520px] text-sm">
                 <thead className="bg-gray-50 dark:bg-gray-800">
                   <tr>
                     {(["period", "customer", "bookingStatus"] as const).map(
@@ -161,7 +161,7 @@ export default function EquipmentDetails({
                       key={booking.id}
                       className="border-t border-gray-100 dark:border-gray-800"
                     >
-                      <td className="px-4 py-4 align-top whitespace-nowrap">
+                      <td data-label={t("period")} className="px-4 py-4 align-top whitespace-nowrap">
                         <p>{formatBookingDate(booking.startDate)}</p>
                         <p className="mt-1 text-gray-500">
                           {formatBookingDate(booking.endDate)}
@@ -173,7 +173,7 @@ export default function EquipmentDetails({
                         </p>
                       </td>
 
-                      <td className="px-4 py-4 align-top">
+                      <td data-label={t("customer")} className="px-4 py-4 align-top">
                         <p className="font-medium">{booking.customerName}</p>
                         <p className="text-xs text-gray-500">
                           {bookingsT("quantity")}: {booking.quantity ?? 1}
@@ -186,7 +186,7 @@ export default function EquipmentDetails({
                         </a>
                       </td>
 
-                      <td className="px-4 py-4 align-top">
+                      <td data-label={t("bookingStatus")} className="px-4 py-4 align-top">
                         <span
                           className={`inline-block rounded-full px-2.5 py-1 text-xs whitespace-nowrap ${
                             booking.status === "ISSUED"

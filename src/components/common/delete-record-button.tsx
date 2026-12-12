@@ -83,7 +83,7 @@ export default function DeleteRecordButton({
       </Button>
 
       <Dialog open={open} onOpenChange={(next) => { if (!busy) setOpen(next); }}>
-        <DialogContent role="alertdialog" showCloseButton={false} className="sm:max-w-md dark:bg-[#1b1e21]">
+        <DialogContent role="alertdialog" showCloseButton={false} className="sm:max-w-md dark:bg-surface">
           <DialogHeader>
             <div aria-hidden="true" className="mb-2 flex size-11 items-center justify-center rounded-xl bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400">
               <TrashBinIcon className="size-5" />

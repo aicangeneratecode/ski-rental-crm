@@ -1,5 +1,6 @@
 "use client";
 
+import {freeProtection,protectionCodes} from "@/lib/equipment/protection";
 import EditBookingCustomer from "./edit-booking-customer";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -75,6 +76,8 @@ export default function BookingForm({
   initialEndDate,
 }: Props) {
   const t = useTranslations("bookings");
+  const d=useTranslations("dashboard");
+  const inventory=useTranslations("inventory");
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [customerQuery, setCustomerQuery] = useState(
@@ -189,9 +192,23 @@ export default function BookingForm({
     );
   const isOccupied = (item: BookingEquipment) => conflictsFor(item).length > 0;
 
+  const stock=new Map<string,{limit:number;free:number;requested:number}>();
+  if(datesValid)for(const code of protectionCodes){
+    const rows=equipment.filter(e=>e.tariff===code);
+    if(!rows.length)continue;
+    const limit=rows[0].stockLimit??4;
+    const reservations = rows.flatMap(row=>row.reservations.map(r=>
+      r.status==="ISSUED" && r.startDate>today ? {...r,startDate:today} : r
+    ));
+    const free=freeProtection(limit,reservations,startDate,endDate,booking?.id);
+    const requested=items.reduce((sum,i)=>sum+(rows.some(r=>r.id===i.equipmentId)?i.quantity??1:0),0);
+    stock.set(code,{limit,free,requested});
+  }
+  const exceeds=(code:string)=>{const row=stock.get(code);return !!row&&row.requested>row.free};
+  const full=(code:string)=>{const row=stock.get(code);return !!row&&row.requested>=row.free};
   const selectedUnavailable = items.some((selected) => {
     const record = equipment.find((item) => item.id === selected.equipmentId);
-    return !record || isOccupied(record);
+    return !record || isOccupied(record)||exceeds(record.tariff);
   });
 
   let pricing: ReturnType<typeof calculateRental> | null = null;
@@ -233,7 +250,7 @@ export default function BookingForm({
         item.status === "READY" ||
         booking?.items.some((selected) => selected.equipmentId === item.id)) &&
       (category === "all" || getTariff(item.tariff)?.category === category) &&
-      `${item.code} ${item.name} ${item.size} ${item.tariff}`
+      `${item.code} ${item.name} ${item.size} ${item.tariff} ${inventory("tariffs."+item.tariff)}`
         .toLowerCase()
         .includes(query),
   );
@@ -319,6 +336,10 @@ export default function BookingForm({
                   : "formHint",
             )}
           </DialogDescription>
+          <nav aria-label={d("toc")} className="flex flex-wrap gap-x-4 text-xs font-semibold text-brand-700 dark:text-brand-400">
+          {[[ "booking-dates",d("datesShort")],["booking-gear",t("equipment")],["booking-discounts",d("discounts")],["booking-summary",t("summary")]].map(([id,title])=>
+            <button key={id} type="button" className="min-h-8 hover:underline" onClick={()=>document.getElementById(id)?.scrollIntoView({block:"start"})}>{title}</button>)}
+          </nav>
         </DialogHeader>
 
         <form onSubmit={submit} noValidate className="booking-form-layout">
@@ -395,7 +416,7 @@ export default function BookingForm({
                 />
               )}
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div id="booking-dates" className="grid gap-4 sm:grid-cols-2">
                 <Field controlId="booking-start">
                   <FieldLabel>{t("startDate")}</FieldLabel>
                   <RentalDatePicker
@@ -442,7 +463,7 @@ export default function BookingForm({
                 {t("dateHint")}
               </p>
 
-              <section className="space-y-3">
+              <section id="booking-gear" className="space-y-3">
                 <h3 className="font-medium">{t("equipment")}</h3>
                 {issued && (
                   <p className="text-xs text-amber-700 dark:text-amber-400">
@@ -535,7 +556,7 @@ export default function BookingForm({
                   <div
                     role="group"
                     aria-label={t("equipmentCategory")}
-                    className="flex gap-2 overflow-x-auto pb-1"
+                    className="hidden flex-wrap gap-2 pb-1 sm:flex"
                   >
                     {["all", ...categories].map((value) => (
                       <button
@@ -557,6 +578,10 @@ export default function BookingForm({
                   </div>
                 )}
 
+                {!issued&&<select aria-label={t("equipmentCategory")} className="w-full border-divider sm:hidden" value={category} onChange={e=>setCategory(e.target.value)}>
+                  <option value="all">{t("allEquipmentCategories")}</option>
+                  {categories.map(c=><option key={c} value={c}>{t("categories."+c)}</option>)}
+                </select>}
                 {!issued && !datesValid && (
                   <p className="text-sm text-gray-500">{t("chooseDates")}</p>
                 )}
@@ -572,6 +597,7 @@ export default function BookingForm({
                           </span>
                         </div>
                         {group.families.map((family) => {
+                          const capacity=stock.get(family.tariff);
                           const chosen = family.units.filter((unit) =>
                             selectedEquipmentIds.has(unit.id),
                           );
@@ -595,7 +621,7 @@ export default function BookingForm({
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="min-w-0 flex-1">
                                   <p className="text-sm font-semibold break-words text-gray-900 dark:text-gray-100">
-                                    {family.name} · {family.size}
+                                    <span className="me-2 inline-block rounded-md bg-brand-500/10 px-2 py-1 font-bold text-brand-700 dark:text-brand-300">{family.size}</span>{family.name}
                                   </p>
                                   <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                                     {t("perDay", {
@@ -604,7 +630,7 @@ export default function BookingForm({
                                       ),
                                     })}
                                     {" · "}
-                                    {family.units[0]?.pooled
+                                    {capacity?d("stockHint",{free:capacity.free,limit:capacity.limit}):family.units[0]?.pooled
                                       ? t("pooledHint")
                                       : t("familyAvailable", {
                                           count: available.length,
@@ -629,7 +655,7 @@ export default function BookingForm({
                                   type="button"
                                   disabled={
                                     !datesValid ||
-                                    !nextUnit ||
+                                    !nextUnit || full(family.tariff) ||
                                     items.length >= 100 ||
                                     isSubmitting
                                   }
@@ -771,14 +797,14 @@ export default function BookingForm({
                 <p className="text-sm text-gray-500">{t("travelHint")}</p>
               </div>
 
-              <section className="space-y-3 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+              <section id="booking-discounts" className="space-y-3 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
                 <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
                   {t("discount")}
                 </h3>
                 <div
                   role="group"
                   aria-label={t("discountType")}
-                  className="inline-flex gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800"
+                  className="inline-flex flex-wrap gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800"
                 >
                   {(["percent", "fixed", "days"] as const).map((mode) => (
                     <button
@@ -865,7 +891,7 @@ export default function BookingForm({
             </fieldset>
 
             <section
-              aria-live="polite"
+              id="booking-summary" aria-live="polite"
               className="space-y-2 rounded-xl bg-gray-50 p-4 dark:bg-gray-800"
             >
               <h3 className="font-semibold">{t("summary")}</h3>
@@ -938,7 +964,7 @@ export default function BookingForm({
                       return (
                         <li
                           key={selected.equipmentId}
-                          className={`flex min-w-0 flex-wrap items-center gap-3 rounded-lg border px-3 py-2.5 ${conflicts.length ? "border-red-500 bg-red-50 dark:bg-red-950" : "border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"}`}
+                          className={`flex min-w-0 flex-wrap items-center gap-3 rounded-lg border px-3 py-2.5 ${conflicts.length||exceeds(item.tariff) ? "border-red-500 bg-red-50 dark:bg-red-950" : "border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"}`}
                         >
                           <span className="shrink-0 text-xs font-semibold text-gray-400 tabular-nums">
                             {index + 1}.
@@ -966,7 +992,7 @@ export default function BookingForm({
                           {!issued && item.pooled && (
                             <Button type="button" variant="outline" size="sm"
                               aria-label={t("addOne", { name: item.name })}
-                              disabled={isSubmitting || (selected.quantity ?? 1) >= 999}
+                              disabled={isSubmitting || full(item.tariff) || (selected.quantity ?? 1) >= 999}
                               onClick={() => updateItems(items.map(entry => entry.equipmentId === item.id
                                 ? { ...entry, quantity: Math.max(0, (entry.quantity ?? 1) || 0) + 1 } : entry))}>
                               +
@@ -993,6 +1019,7 @@ export default function BookingForm({
                               {t("removeEquipment")}
                             </button>
                           )}
+                          {exceeds(item.tariff)&&<p className="w-full text-red-700 dark:text-red-300">{d("limitWarning")} · {stock.get(item.tariff)?.free}</p>}
                           {conflicts.length > 0 && <div className="w-full space-y-1 text-sm text-red-800 dark:text-red-200">
                             <strong>Занято · инв. № {item.code}</strong>
                             {conflicts.map(reservation => <p key={reservation.bookingId}>
@@ -1030,6 +1057,7 @@ export default function BookingForm({
             )}
           </div>
           <div className="booking-form-actions">
+            {selectedUnavailable&&<p role="alert" className="col-span-full text-xs">{[...stock.keys()].some(exceeds)?d("limitWarning"):t("errors.datesUnavailable")}</p>}
             {pricing && (
               <p className="booking-form-total text-sm font-semibold">
                 {t("total")}: {formatBookingMoney(pricing.total)}
@@ -1052,7 +1080,7 @@ export default function BookingForm({
                 Boolean(booking && pricing.total < booking.netPaid)
               }
             >
-              {t(isSubmitting ? "saving" : "save")}
+              {t(isSubmitting ? "saving" : booking ? "saveChanges" : "save")}
             </Button>
           </div>
         </form>

@@ -1,10 +1,10 @@
 import {
   BoxIcon,
   BarChartIcon,
-  CalendarIcon,
+  CalendarIcon, TaskIcon,
   LayoutGridIcon,
-  PluginIcon,
-  UserCircleIcon,
+  GearIcon,
+  UsersIcon,
 } from "@/icons";
 import type { NavItem } from "./types";
 export const navItems: NavItem[] = [
@@ -12,7 +12,7 @@ export const navItems: NavItem[] = [
   {
     key: "bookings",
     path: "/bookings",
-    icon: <CalendarIcon className="size-6" />,
+    icon: <TaskIcon className="size-6" />,
   },
   {
     key: "calendar",
@@ -27,8 +27,10 @@ export const navItems: NavItem[] = [
   {
     key: "customers",
     path: "/customers",
-    icon: <UserCircleIcon className="size-6" />,
+    icon: <UsersIcon className="size-6" />,
   },
+];
+export const othersItems: NavItem[] = [
   {
     key: "reports",
     path: "/reports",
@@ -37,8 +39,8 @@ export const navItems: NavItem[] = [
   {
     key: "settings",
     path: "/settings",
-    icon: <PluginIcon className="size-6" />,
+    icon: <GearIcon className="size-6" />,
   },
 ];
-export const othersItems: NavItem[] = [];
+
 export const supportItems: NavItem[] = [];

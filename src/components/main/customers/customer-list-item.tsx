@@ -39,7 +39,7 @@ export default function CustomerListItem({ customer, onOpen, onEdit }: CustomerL
   const w = useTranslations("customersWorkspace");
 
   return (
-    <article className="grid min-w-0 gap-0 overflow-visible rounded-2xl border border-gray-200 bg-white shadow-theme-xs transition-colors hover:border-brand-200 dark:border-gray-800 dark:bg-[#1b1e21] dark:hover:border-brand-800 lg:grid-cols-[minmax(230px,1.5fr)_minmax(180px,1.1fr)_minmax(150px,0.85fr)_100px]">
+    <article className="grid min-w-0 gap-0 overflow-visible rounded-2xl border border-gray-200 bg-white shadow-theme-xs transition-colors hover:border-brand-200 dark:border-gray-800 dark:bg-surface dark:hover:border-brand-800 lg:grid-cols-[minmax(230px,1.5fr)_minmax(180px,1.1fr)_minmax(150px,0.85fr)_100px]">
       <button type="button" onClick={onOpen} aria-label={w("openCustomer", { name: customer.name })}
         className="flex min-w-0 items-center gap-3 px-4 py-3 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
         <span aria-hidden="true" className={`flex size-11 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tracking-tight ${avatarTone(customer.id)}`}>
@@ -105,7 +105,7 @@ export default function CustomerListItem({ customer, onOpen, onEdit }: CustomerL
             className="flex size-9 items-center justify-center rounded-xl text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white">
             <VerticalDotsIcon className="size-5" />
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-52 border border-gray-200 p-1.5 dark:border-gray-700 dark:bg-[#232629]">
+          <PopoverContent align="end" className="w-52 border border-gray-200 p-1.5 dark:border-gray-700 dark:bg-gray-800">
             <PopoverClose type="button" onClick={onOpen}
               className="block w-full rounded-lg px-3 py-2.5 text-start text-sm text-gray-800 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-100 dark:hover:bg-brand-500/10">
               {w("viewProfile")}

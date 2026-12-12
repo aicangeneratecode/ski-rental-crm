@@ -5,7 +5,9 @@ import ComponentCard from "@/components/common/component-card";
 import EquipmentCatalog from "@/components/main/equipment";
 import { getDb } from "@/lib/db";
 import { equipmentSchema } from "@/lib/equipment/schema";
-import { readTariffRateMap } from "@/lib/equipment/tariff-settings";
+import { getBelgradeDate } from "@/lib/bookings/today";
+import { freeProtection, protectionCodes } from "@/lib/equipment/protection";
+import { readTariffRates } from "@/lib/equipment/tariff-settings";
 import type { EquipmentRow } from "@/lib/equipment/types";
 import { requireStaff } from "@/lib/require-staff";
 
@@ -22,6 +24,8 @@ export default async function Page({
   const t = await getTranslations("inventory");
   let rows: EquipmentRow[] = [];
   let tariffRates: Record<string, number | null> = {};
+  const today = getBelgradeDate();
+  const stock: { code: string; free: number; limit: number }[] = [];
   let problem: "setup" | "offline" | null = null;
   if (!process.env.DATABASE_URL) problem = "setup";
   else {
@@ -33,6 +37,7 @@ export default async function Page({
             bookingItems: {
               where: {
                 booking: {
+                  archivedAt: null,
                   status: { in: ["RESERVED", "ISSUED"] },
                 },
               },
@@ -56,9 +61,11 @@ export default async function Page({
             },
           },
         }),
-        readTariffRateMap(),
+        readTariffRates(),
       ]);
-      tariffRates = loadedRates;
+      tariffRates = Object.fromEntries(
+        loadedRates.map((r) => [r.code, r.rate]),
+      );
       rows = records.map((record) => ({
         ...equipmentSchema.parse(record),
         id: record.id,
@@ -85,13 +92,48 @@ export default async function Page({
               a.id.localeCompare(b.id),
           ),
       }));
+      for (const code of protectionCodes) {
+        const limit = loadedRates.find((r) => r.code === code)?.stockLimit ?? 4;
+        const group = rows.filter((r) => r.tariff === code);
+        const free = freeProtection(
+          limit,
+          group.flatMap((r) =>
+            r.bookings.map((b) =>
+              b.status === "ISSUED" && b.startDate > today
+                ? { ...b, startDate: today }
+                : b,
+            ),
+          ),
+          today,
+          today,
+        );
+        stock.push({
+          code,
+          free: group.some((r) => r.status === "READY") ? free : 0,
+          limit,
+        });
+      }
+      for (const row of rows) {
+        row.availableToday =
+          row.status !== "READY"
+            ? ""
+            : row.pooled
+              ? "quantity"
+              : row.bookings.some((b) => b.status === "ISSUED")
+                ? "inUse"
+                : row.bookings.some(
+                      (b) => b.startDate <= today && b.endDate >= today,
+                    )
+                  ? "reserved"
+                  : "free";
+      }
     } catch {
       problem = "offline";
     }
   }
   return (
     <>
-      <PageBreadcrumb pageTitle={t("title")} />
+      {problem && <PageBreadcrumb pageTitle={t("title")} />}
       {problem ? (
         <ComponentCard title={t(`${problem}Title`)}>
           <p className="text-gray-600 dark:text-gray-300">
@@ -104,6 +146,7 @@ export default async function Page({
       ) : (
         <EquipmentCatalog
           rows={rows}
+          stock={stock}
           readOnly={false}
           initialSelectedId={i}
           tariffRates={tariffRates}

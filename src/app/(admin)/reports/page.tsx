@@ -5,6 +5,7 @@ import { requireStaff } from "@/lib/require-staff";
 import { getBelgradeDate } from "@/lib/bookings/today";
 import { loadReportData, parseReportPeriod } from "@/lib/reports/report-data";
 import ComponentCard from "@/components/common/component-card";
+import {loadDebt} from "@/lib/reports/overview";
 import ReportsDashboard from "@/components/main/reports";
 
 export const metadata: Metadata = { title: "Аналитика | TOP RIDE" };
@@ -25,14 +26,14 @@ export default async function Page({ searchParams }: {
       <Link href="/reports" className="mt-4 inline-block text-brand-700 underline dark:text-brand-300">{t("resetPeriod")}</Link>
     </ComponentCard>
   );
-  const data = await loadReportData(period).catch(error => {
+  const [data,debt] = await Promise.all([loadReportData(period).catch(error => {
     console.error("[TOP RIDE reports] Database report query failed", error);
     return null;
-  });
+  }),loadDebt(period).catch(()=>null)]);
   if (!data) return (
     <ComponentCard title={t("offlineTitle")}>
       <p className="text-sm leading-6 text-gray-500">{t("offlineHint")}</p>
     </ComponentCard>
   );
-  return <ReportsDashboard key={period.from+"-"+period.to} data={data} today={today}/>;
+  return <ReportsDashboard key={period.from+"-"+period.to} data={data} debt={debt} today={today}/>;
 }

@@ -14,6 +14,7 @@ export interface EquipmentRow extends EquipmentInput {
   id: string;
   version: number;
   bookings: EquipmentBooking[];
+  availableToday?:"quantity"|"inUse"|"reserved"|"free"|"";
 }
 export type SaveResult =
   | { ok: true }

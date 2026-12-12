@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { getDb } from "@/lib/db";
 import { saveEquipmentRecord } from "@/lib/equipment/repository";
+import { loadDebt, loadOverview } from "@/lib/reports/overview";
 import { loadReportData } from "@/lib/reports/report-data";
 import { createBookingRecord, BookingError } from "./repository";
 import { updateBookingRecord } from "./update-repository";
@@ -180,6 +181,101 @@ test(
         report.categories.find((item) => item.tariff === "helmet")?.units,
         0,
       );
+      const period = { from: "2027-03-01", to: "2027-03-31", days: 31 };
+      const before = await loadOverview(period.from);
+      const previousDebt = await loadDebt(period);
+      for (const tariff of [
+        "protection-top",
+        "protection-bottom",
+        "kneepads",
+      ]) {
+        const unit = await db.equipment.create({
+          data: {
+            code: tariff.slice(-3) + token.slice(0, 8),
+            name: tariff,
+            size: "Все",
+            tariff,
+            dailyRate: 300,
+            pooled: true,
+          },
+        });
+        equipmentIds.push(unit.id);
+        const full = {
+          ...values,
+          startDate: period.from,
+          endDate: "2027-03-02",
+          items: [{ equipmentId: unit.id, complimentary: false, quantity: 4 }],
+        };
+        const current = await createBookingRecord(full, actorId);
+        ids.push(current);
+        const next = {
+          ...full,
+          startDate: "2027-03-03",
+          endDate: "2027-03-04",
+        };
+        const upcoming = await createBookingRecord(next, actorId);
+        ids.push(upcoming);
+        await assert.rejects(
+          changeBookingStatusRecord(
+            upcoming,
+            1,
+            "issue",
+            actorId,
+            full.endDate,
+            "Requested early pickup",
+          ),
+          { code: "equipmentReservedToday" },
+        );
+        await assert.rejects(
+          createBookingRecord({ ...full, startDate: full.endDate }, actorId),
+          (e: unknown) =>
+            e instanceof BookingError && e.code === "datesUnavailable",
+        );
+        await assert.rejects(
+          rescheduleBookingRecord(
+            { id: current, version: 1, startDate: full.endDate },
+            actorId,
+          ),
+          (e: unknown) =>
+            e instanceof BookingError && e.code === "datesUnavailable",
+        );
+        if (tariff === "kneepads") {
+          assert.equal(await loadDebt(period), previousDebt);
+          await changeBookingStatusRecord(
+            current,
+            1,
+            "issue",
+            actorId,
+            period.from,
+            "",
+            800,
+          );
+          assert.equal(
+            (await loadOverview(period.from)).issued,
+            before.issued + 4,
+          );
+          assert.equal(await loadDebt(period), previousDebt + 800);
+          await assert.rejects(
+            changeBookingStatusRecord(
+              upcoming,
+              1,
+              "issue",
+              actorId,
+              next.startDate,
+            ),
+            { code: "stillIssued" },
+          );
+          await changeBookingStatusRecord(
+            current,
+            2,
+            "return",
+            actorId,
+            full.endDate,
+          );
+          assert.equal((await loadOverview(period.from)).issued, before.issued);
+          assert.equal(await loadDebt(period), previousDebt + 800);
+        }
+      }
     } finally {
       if (ids.length) {
         await db.payment.deleteMany({ where: { bookingId: { in: ids } } });

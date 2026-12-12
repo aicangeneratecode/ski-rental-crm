@@ -13,7 +13,9 @@ export type BookingEquipment = {
   tariff: string;
   status?: string;
   pooled?: boolean;
+  stockLimit?:number;
   reservations: {
+    quantity?:number;
     startDate: string;
     endDate: string;
     bookingId?: string;

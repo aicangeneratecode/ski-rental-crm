@@ -1,4 +1,5 @@
 "use client";
+import {Link} from "@/i18n/navigation";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -12,17 +13,18 @@ import EquipmentTable from "./equipment-table";
 import EquipmentDetails from "./equipment-details";
 import SelectField from "./select-field";
 interface EquipmentCatalogProps {
-  rows: EquipmentRow[];
+  rows: EquipmentRow[]; stock:{code:string;free:number;limit:number}[];
   readOnly: boolean;
   initialSelectedId?: string;
   tariffRates: Record<string, number | null>;
 }
 export default function EquipmentCatalog({
-  rows,
+  rows,stock,
   readOnly,
   initialSelectedId,
   tariffRates,
 }: EquipmentCatalogProps) {
+  const d=useTranslations("dashboard");
   const t = useTranslations("inventory");
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId && rows.some(r=>r.id===initialSelectedId)?initialSelectedId:null);
 const selectedItem = rows.find((row) => row.id === selectedId);
@@ -63,9 +65,7 @@ const selectedItem = rows.find((row) => row.id === selectedId);
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="max-w-2xl text-sm text-gray-500 dark:text-gray-400">
-          {t("description")}
-        </p>
+        <h1>{t("title")}</h1>
         <Button
           disabled={readOnly}
           onClick={() => {
@@ -82,29 +82,37 @@ const selectedItem = rows.find((row) => row.id === selectedId);
           {t("readOnly")}
         </p>
       )}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
         {statuses.map((value) => (
-          <div
+          <button type="button" aria-pressed={status===value} onClick={()=>{setStatus(status===value?"active":value);setPage(1)}}
             key={value}
-            className="topride-kpi rounded-2xl border bg-white p-4 dark:bg-[#1b1e21] sm:p-5"
+            className="topride-kpi min-w-0 rounded-2xl border bg-surface p-3 text-start hover:border-brand-500 aria-pressed:ring-1 aria-pressed:ring-brand-500 sm:p-4"
           >
-            <p className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+            <p className="flex items-center gap-1 text-xs text-gray-500 sm:gap-2 sm:text-sm dark:text-gray-400">
               <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${value === "READY" ? "bg-emerald-500" : value === "MAINTENANCE" ? "bg-amber-500" : "bg-gray-400"}`} />
               {t(`statuses.${value}`)}
             </p>
             <p className="mt-2 text-3xl font-extrabold tracking-tight tabular-nums text-gray-900 dark:text-white">
               {rows.filter((row) => row.status === value).length}
             </p>
-          </div>
+          </button>
         ))}
       </div>
+      <section className="topride-surface rounded-2xl border p-3 sm:p-4">
+        <div className="flex flex-wrap justify-between gap-2"><h2 className="text-sm font-semibold">{d("stock")}</h2><Link href="/settings?limits=1" className="text-xs font-semibold text-brand-700 hover:underline dark:text-brand-400">{d("limits")} →</Link></div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3 sm:gap-6">{stock.map(item=>
+          <div key={item.code} className="min-w-0">
+            <div className="flex flex-wrap justify-between gap-1 text-xs"><span>{t("tariffs."+item.code)}</span><span className="text-gray-500">{d("available",{free:item.free,limit:item.limit})}</span></div>
+            <div className="mt-2 h-1 rounded-full bg-gray-100 dark:bg-gray-800"><div className="h-full rounded-full bg-brand-500" style={{width:(item.limit?item.free/item.limit*100:0)+"%"}}/></div>
+          </div>)}</div>
+      </section>
       {saved && (
         <p role="status" className="text-sm text-brand-600 dark:text-brand-300">
           {t("saved")}
         </p>
       )}
       <section className="topride-surface overflow-hidden rounded-2xl border">
-        <div className="grid gap-3 border-b border-gray-200 p-5 md:grid-cols-3 dark:border-gray-800">
+        <div className="grid min-w-0 gap-3 border-b border-gray-200 p-3 sm:p-4 md:grid-cols-3 dark:border-gray-800">
           <Input
             aria-label={t("search")}
             placeholder={t("search")}

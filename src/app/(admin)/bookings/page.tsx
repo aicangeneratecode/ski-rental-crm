@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import ComponentCard from "@/components/common/component-card";
+import {readTariffRates} from "@/lib/equipment/tariff-settings";
+import {isProtection} from "@/lib/equipment/protection";
 import Bookings from "@/components/main/bookings";
 import { getDb } from "@/lib/db";
 import { requireStaff } from "@/lib/require-staff";
@@ -20,7 +22,7 @@ function dateOnly(value: Date) {
 async function loadData() {
   const db = getDb();
 
-  const [customers, equipment, bookings] = await Promise.all([
+  const [customers, equipment, bookings,rates] = await Promise.all([
     db.customer.findMany({
       where: { mergedIntoId: null },
       orderBy: { name: "asc" },
@@ -45,9 +47,11 @@ async function loadData() {
           where: {
             booking: {
               status: { in: ["RESERVED", "ISSUED"] },
+              archivedAt:null,
             },
           },
           select: {
+            quantity:true,
             booking: {
               select: {
                 id: true,
@@ -107,6 +111,7 @@ async function loadData() {
         },
       },
     }),
+    readTariffRates(),
   ]);
 
   return {
@@ -120,7 +125,9 @@ async function loadData() {
       tariff: item.tariff,
       pooled: item.pooled,
       status: item.status,
-      reservations: item.bookingItems.map(({ booking }) => ({
+      stockLimit:isProtection(item.tariff)?rates.find(r=>r.code===item.tariff)?.stockLimit??4:undefined,
+      reservations: item.bookingItems.map(({ booking,quantity }) => ({
+        quantity,
         bookingId: booking.id,
         status: booking.status,
         startDate: dateOnly(booking.startDate),
@@ -175,6 +182,7 @@ export default async function Page({
     startDate?: string;
     endDate?: string;
     bookingId?: string;
+    new?:string;view?:string;
   }>;
 }) {
   await requireStaff();
@@ -189,10 +197,11 @@ export default async function Page({
       {data ? (
         <Bookings
           {...data}
+          key={JSON.stringify(query)} initialActive={query.view==="active"}
           today={getBelgradeDate()}
           prefillCustomerId={query.customerId}
           repeatBookingId={query.repeat}
-          prefillStartDate={query.startDate}
+          prefillStartDate={query.startDate ?? (query.new==="1"? getBelgradeDate():undefined)}
           prefillEndDate={query.endDate}
           openBookingId={query.bookingId}
         />

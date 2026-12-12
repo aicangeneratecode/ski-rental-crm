@@ -49,8 +49,8 @@ export default function CalendarMobile({
     );
 
   return (
-    <section className="space-y-4 md:hidden" aria-label={t("mobileCalendar")}>
-      <div className="rounded-2xl border border-gray-200 bg-white p-2 dark:border-gray-700 dark:bg-[#1b1e21]">
+    <section className="space-y-4 lg:hidden" aria-label={t("mobileCalendar")}>
+      <div className="rounded-2xl border border-gray-200 bg-white p-2 dark:border-gray-700 dark:bg-surface">
         <div className="grid grid-cols-7 gap-1 pb-1">
           {weekNames.map((day) => (
             <span

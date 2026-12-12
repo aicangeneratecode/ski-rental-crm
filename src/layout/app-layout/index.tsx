@@ -5,13 +5,13 @@ import AppHeader from "@/layout/app-layout/header";
 import AppSidebar from "@/layout/app-layout/sidebar";
 
 export default function AdminLayout({
-  children,
+  children, name, open,
 }: {
-  children: React.ReactNode;
+  children: React.ReactNode; name: string; open: boolean;
 }) {
   return (
-    <SidebarProvider>
-      <AppSidebar />
+    <SidebarProvider defaultOpen={open}>
+      <AppSidebar name={name}/>
 
       <SidebarInset>
         <AppHeader />
