@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import ComponentCard from "@/components/common/component-card";
+import {loadOverview} from "@/lib/reports/overview";
 import TodayDashboard from "@/components/main/today";
 import { getDb } from "@/lib/db";
 import { requireStaff } from "@/lib/require-staff";
@@ -107,7 +108,7 @@ export default async function Page() {
 
   const t = await getTranslations("todayLive");
   const today = getBelgradeDate();
-  const rows = await loadRows(today).catch(() => null);
+  const [rows,overview]=await Promise.all([loadRows(today).catch(()=>null),loadOverview(today).catch(error=>{console.error("Overview unavailable",error);return null})]);
 
   if (rows === null) {
     return (
@@ -117,5 +118,5 @@ export default async function Page() {
     );
   }
 
-  return <TodayDashboard rows={rows} today={today} />;
+  return <TodayDashboard overview={overview} rows={rows} today={today} />;
 }

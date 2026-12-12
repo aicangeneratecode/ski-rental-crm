@@ -15,20 +15,20 @@ import {
   type RentalSort, type RentalView,
 } from "./booking-list-utils";
 
-type Props = { rows: RentalRow[]; customers: BookingCustomer[]; equipment: BookingEquipment[]; today: string; prefillCustomerId?:string; repeatBookingId?:string; prefillStartDate?:string; prefillEndDate?:string; openBookingId?:string };
+type Props = { initialActive:boolean; rows: RentalRow[]; customers: BookingCustomer[]; equipment: BookingEquipment[]; today: string; prefillCustomerId?:string; repeatBookingId?:string; prefillStartDate?:string; prefillEndDate?:string; openBookingId?:string };
 const views: RentalView[] = ["all", "pickup", "return", "active", "attention", "balance", "reserved", "returned", "cancelled", "archived"];
 const highlights: RentalView[] = ["pickup", "return", "active", "attention"];
 const sortOptions: RentalSort[] = ["priority", "newest", "startAsc", "startDesc", "endAsc", "endDesc", "nameAsc", "amountDesc", "balanceDesc"];
 const defaultFilters: RentalFilters = { view: "all", query: "", from: "", to: "", balanceOnly: false, sort: "priority" };
 const selectClasses = "h-10 min-w-0 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-800 outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100";
 
-export default function Bookings({ rows, customers, equipment, today, prefillCustomerId, repeatBookingId, prefillStartDate, prefillEndDate, openBookingId }: Props) {
+export default function Bookings({ initialActive,rows, customers, equipment, today, prefillCustomerId, repeatBookingId, prefillStartDate, prefillEndDate, openBookingId }: Props) {
   const t = useTranslations("bookings");
   const w = useTranslations("bookings.workspace");
   const calendarT = useTranslations("calendar");
   const router = useRouter();
 
-  const [filters, setFilters] = useState<RentalFilters>(defaultFilters);
+  const [filters, setFilters] = useState<RentalFilters>(initialActive?{...defaultFilters,view:"active"}:defaultFilters);
   const [pageSize, setPageSize] = useState(20);
   const [page, setPage] = useState(1);
   const [layout, setLayout] = useState<"cards" | "list">(() => {

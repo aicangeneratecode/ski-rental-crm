@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { LogOutIcon } from "@/icons";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 
@@ -34,11 +35,11 @@ export default function SignOutButton() {
   return (
     <div className="flex flex-col items-end gap-1">
       <Button
-        variant="outline"
+        variant="ghost" size="icon" title={t("signOut")} aria-label={t(pending ? "signingOut" : "signOut")}
         disabled={pending}
         onClick={signOut}
       >
-        {t(pending ? "signingOut" : "signOut")}
+        <LogOutIcon/>
       </Button>
 
       {failed && (

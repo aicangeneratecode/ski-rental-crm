@@ -175,6 +175,7 @@ export default async function Page({
     startDate?: string;
     endDate?: string;
     bookingId?: string;
+    new?:string;view?:string;
   }>;
 }) {
   await requireStaff();
@@ -189,10 +190,11 @@ export default async function Page({
       {data ? (
         <Bookings
           {...data}
+          key={JSON.stringify(query)} initialActive={query.view==="active"}
           today={getBelgradeDate()}
           prefillCustomerId={query.customerId}
           repeatBookingId={query.repeat}
-          prefillStartDate={query.startDate}
+          prefillStartDate={query.startDate ?? (query.new==="1"? getBelgradeDate():undefined)}
           prefillEndDate={query.endDate}
           openBookingId={query.bookingId}
         />

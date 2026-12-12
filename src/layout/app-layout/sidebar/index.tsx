@@ -1,7 +1,8 @@
 "use client";
 
-import { Sidebar, SidebarContent, useSidebar } from "@/components/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarFooter, useSidebar } from "@/components/ui/sidebar";
 import { usePathname } from "@/i18n/navigation";
+import SignOutButton from "@/components/auth/sign-out-button";
 import { useState } from "react";
 import { navItems, othersItems, supportItems } from "./data";
 import AppSidebarHeader from "./sidebar-header";
@@ -33,7 +34,7 @@ const findMatchingSubmenu = (path: string) => {
   return null;
 };
 
-export default function AppSidebar() {
+export default function AppSidebar({name}:{name:string}) {
   const { open, isMobile, isHovered } = useSidebar();
   const pathname = usePathname();
 
@@ -71,9 +72,9 @@ export default function AppSidebar() {
     <Sidebar side="left" collapsible="icon">
       <AppSidebarHeader showContent={showContent} />
 
-      <SidebarContent className="overflow-y-auto px-5 duration-300 ease-linear">
+      <SidebarContent className="overflow-y-auto px-3 pt-2">
         <nav className="mb-6">
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-8">
             {activeSections.map((section) => (
               <SidebarNavGroup
                 key={section.type}
@@ -89,6 +90,13 @@ export default function AppSidebar() {
           </div>
         </nav>
       </SidebarContent>
+      <SidebarFooter className="border-t border-divider p-4">
+        <div className="flex items-center gap-2.5">
+          {showContent && <><span className="grid size-9 shrink-0 place-items-center rounded-full bg-gray-100 font-semibold dark:bg-gray-800">{name.slice(0,1).toUpperCase()}</span>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={name}>{name}</span></>}
+          <SignOutButton/>
+        </div>
+      </SidebarFooter>
     </Sidebar>
   );
 }
