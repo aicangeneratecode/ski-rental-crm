@@ -58,7 +58,9 @@ export default function BookingEquipmentPicker({
   const [sort, setSort] = useState<FamilySort>("sizeAsc");
   const [onlyFree, setOnlyFree] = useState(false);
   const start = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   function showFirst() {
+    list.current?.scrollTo({ top: 0 });
     requestAnimationFrame(() =>
       start.current?.scrollIntoView({ block: "start", behavior: "instant" }),
     );
@@ -110,6 +112,7 @@ export default function BookingEquipmentPicker({
                 setKit(id);
                 setCategory(kitPartCategory(rentalKits[id][0]));
                 setSearch("");
+                showFirst();
               }}
               className={
                 "rounded-lg border px-3 py-2 text-xs font-semibold transition-colors " +
@@ -148,6 +151,7 @@ export default function BookingEquipmentPicker({
                   onClick={() => {
                     setCategory(kitPartCategory(part, kit));
                     setSearch("");
+                    showFirst();
                   }}
                   className={
                     "rounded-lg border px-3 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-brand-500 " +
@@ -268,7 +272,13 @@ export default function BookingEquipmentPicker({
             ))}
           </div>
         </div>
-        <div className="booking-equipment-list space-y-4">
+        <div
+          ref={list}
+          className="booking-equipment-list space-y-4"
+          role="region"
+          aria-label={t("equipment")}
+          tabIndex={0}
+        >
           {equipmentGroups.map((group) => (
             <div key={group.category} className="space-y-2">
               <div className="flex items-center justify-between gap-2 py-1">

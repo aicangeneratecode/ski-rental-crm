@@ -506,7 +506,25 @@ body {
 .booking-form-total {
   margin-inline-end: auto;
 }
-/* The catalog scrolls with the form. Keep the size, model and action aligned. */
+/* Leave the toolbar and summary outside the scrolling catalogue. */
+.booking-equipment-list {
+  max-height: clamp(15rem, 48dvh, 42rem);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--color-gray-500) transparent;
+  padding-inline-end: .375rem;
+  scroll-padding-block: .5rem;
+}
+.booking-equipment-list:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+@media (min-width: 1024px) and (pointer: fine) {
+  .booking-equipment-list {
+    max-height: clamp(16rem, calc(100cqh - 10rem), 42rem);
+    overscroll-behavior-y: contain;
+  }
+}
 .gear-toolbar {
   position: sticky;
   top: 0;
