@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import ComponentCard from "@/components/common/component-card";
 import {loadOverview} from "@/lib/reports/overview";
+import { addDays } from "@/components/main/calendar/calendar-utils";
 import TodayDashboard from "@/components/main/today";
 import { getDb } from "@/lib/db";
 import { requireStaff } from "@/lib/require-staff";
@@ -10,13 +11,15 @@ import { getBelgradeDate } from "@/lib/bookings/today";
 import type { BookingRow } from "@/lib/bookings/types";
 
 export const metadata: Metadata = {
-  title: "Сегодня | TOP RIDE",
+  title: "Обзор проката | TOP RIDE",
 };
 
 export const dynamic = "force-dynamic";
 
-async function loadRows(today: string): Promise<(BookingRow & { netPaid: number })[]> {
-  const day = new Date(`${today}T00:00:00.000Z`);
+async function loadRows(shiftDate: string, tomorrow: boolean): Promise<(BookingRow & { netPaid: number })[]> {
+  const day = new Date(`${shiftDate}T00:00:00.000Z`);
+  // Only today's queue carries unresolved tasks from previous shifts.
+  const due = tomorrow ? { equals: day } : { lte: day };
 
   const bookings = await getDb().booking.findMany({
     where: {
@@ -24,11 +27,11 @@ async function loadRows(today: string): Promise<(BookingRow & { netPaid: number 
       OR: [
         {
           status: "RESERVED",
-          startDate: { lte: day },
+          startDate: due,
         },
         {
           status: "ISSUED",
-          endDate: { lte: day },
+          endDate: due,
         },
       ],
     },
@@ -102,13 +105,15 @@ async function loadRows(today: string): Promise<(BookingRow & { netPaid: number 
   }));
 }
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
   await requireStaff();
   setRequestLocale("ru");
 
   const t = await getTranslations("todayLive");
   const today = getBelgradeDate();
-  const [rows,overview]=await Promise.all([loadRows(today).catch(()=>null),loadOverview(today).catch(error=>{console.error("Overview unavailable",error);return null})]);
+  const tomorrow = (await searchParams).day === "tomorrow";
+  const shiftDate = tomorrow ? addDays(today, 1) : today;
+  const [rows,overview]=await Promise.all([loadRows(shiftDate, tomorrow).catch(()=>null),loadOverview(today).catch(error=>{console.error("Overview unavailable",error);return null})]);
 
   if (rows === null) {
     return (
@@ -118,5 +123,5 @@ export default async function Page() {
     );
   }
 
-  return <TodayDashboard overview={overview} rows={rows} today={today} />;
+  return <TodayDashboard key={shiftDate} shiftDate={shiftDate} overview={overview} rows={rows} today={today} />;
 }

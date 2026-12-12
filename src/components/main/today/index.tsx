@@ -26,6 +26,7 @@ type Props = {
   overview:Overview|null;
   rows: (BookingRow & { netPaid: number })[];
   today: string;
+  shiftDate: string;
 };
 
 const kinds: TodayKind[] = ["pickup", "return", "overdue", "missed"];
@@ -48,7 +49,8 @@ const colors: Record<TodayKind, string> = {
     "bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300",
 };
 
-export default function TodayDashboard({ rows, today,overview }: Props) {
+export default function TodayDashboard({ rows, today, overview, shiftDate }: Props) {
+  const tomorrow = shiftDate !== today;
  const d=useTranslations("dashboard");
   const t = useTranslations("todayLive");
   const bookingsT = useTranslations("bookings");
@@ -63,7 +65,7 @@ export default function TodayDashboard({ rows, today,overview }: Props) {
 
   const tasks = rows
     .flatMap((row) => {
-      const kind = getTodayKind(row, today);
+      const kind = getTodayKind(row, shiftDate);
       return kind ? [{ row, kind }] : [];
     })
     .sort(
@@ -110,26 +112,49 @@ export default function TodayDashboard({ rows, today,overview }: Props) {
     <div className="space-y-4 text-gray-900 sm:space-y-5 dark:text-gray-100">
     <header className="alpine-today flex flex-wrap items-center justify-between gap-2">
     <div><h1>{d("title")}</h1>
-    <p className="mt-1 text-sm text-gray-500">{new Date(today+"T12:00:00Z").toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Belgrade"})} · {formatBookingDate(today).slice(-4)}</p></div>
-    <div className="flex gap-2">
+    <p className="mt-1 text-sm text-gray-500">{new Date(shiftDate+"T12:00:00Z").toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Belgrade"})} · {formatBookingDate(shiftDate).slice(-4)}</p></div>
+    <div className="flex max-w-full flex-wrap items-center gap-2 max-sm:w-full">
+    <nav aria-label={d("shiftDay")} className="topride-surface flex gap-1 rounded-xl border p-1 max-sm:grow">
+      {([false, true] as const).map(next => (
+        <Link
+          key={String(next)}
+          href={next ? "/?day=tomorrow" : "/"}
+          prefetch={false}
+          scroll={false}
+          aria-current={next === tomorrow ? "page" : undefined}
+          className={buttonVariants({
+            variant: next === tomorrow ? "default" : "ghost",
+            size: "sm",
+            className: "flex-1 px-3 max-sm:min-h-10 max-[380px]:px-1.5 max-[380px]:text-xs",
+          })}
+        >
+          {d(next ? "tomorrow" : "today")}
+        </Link>
+      ))}
+    </nav>
     {tasks.some(task=>task.kind==="overdue")&&<a href="#tasks" onClick={()=>{setFilter("overdue");setQuery("")}} className="inline-flex min-h-10 items-center rounded-lg bg-red-500/10 px-3 text-sm font-semibold text-red-700 dark:text-red-300">{d("late")} · {tasks.filter(task=>task.kind==="overdue").length}</a>}
-    <a href="#tasks" onClick={()=>{setFilter("all");setQuery("")}} className={buttonVariants({variant:"outline",size:"sm"})}>{d("skip")}</a>
+    <a href="#tasks" onClick={()=>{setFilter("all");setQuery("")}} className={buttonVariants({variant:"outline",size:"sm",className:"max-[380px]:px-2 max-[380px]:text-xs"})}>{d("skip")}</a>
     <Button type="button" variant="outline" size="icon-sm" aria-label={t("refresh")} title={t("refresh")} disabled={refreshing} onClick={refresh}><RegenerateIcon className={refreshing?"animate-spin":""}/></Button></div>
     </header>
     {overview?<OverviewPanel data={overview} today={today}/>:<p role="alert">{d("unavailable")}</p>}
     <section id="tasks" className="scroll-mt-24 space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
-    <h2 className="text-xl font-bold">{d("tasks")}</h2>
+    <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold">
+      {d("tasks")}
+      <span className="rounded-lg bg-brand-50 px-2.5 py-1 text-sm font-semibold text-brand-800 dark:bg-brand-500/15 dark:text-brand-300">
+        {d(tomorrow ? "tomorrow" : "today")} · {formatBookingDate(shiftDate).slice(0,5)}
+      </span>
+    </h2>
     <Link href="/bookings" className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">{t("bookings")} →</Link></div>
     <div className="topride-surface grid gap-3 rounded-2xl border p-3 sm:grid-cols-[auto_1fr] sm:items-center sm:p-4">
     <div className="flex flex-wrap gap-x-5 gap-y-2">
-    {[[d("balance"),moneyToCollect],[t("pickupMoney"),pickupBalance],[t("returnMoney"),returnBalance]].map(([label,sum])=>
+    {[[d("balance"),moneyToCollect],[t("pickupMoney"),pickupBalance],[t(tomorrow ? "plannedReturnMoney" : "returnMoney"),returnBalance]].map(([label,sum])=>
     <div key={label}><p className="text-xs text-gray-500">{label}</p><strong className="text-sm">{formatBookingMoney(Number(sum))}</strong></div>)}
     </div>
     <Input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t("search")} aria-label={t("search")} />
     </div>
     <div className="flex flex-wrap gap-2">
-    {(["all",...kinds] as const).map(kind=>{
+    {(["all",...kinds.filter(kind => !tomorrow || kind === "pickup" || kind === "return")] as const).map(kind=>{
     const count=kind==="all"?tasks.length:tasks.filter(task=>task.kind===kind).length;
     return <Button key={kind} size="sm" type="button" className="px-2.5 text-xs sm:text-sm" variant={filter===kind?"default":"outline"} aria-pressed={filter===kind} onClick={()=>setFilter(kind)}>{t(kind)}
     <span className={count>0&&kind==="overdue"&&filter!==kind?"rounded-md bg-red-500/15 px-1.5 text-red-600 dark:text-red-300":"opacity-80"}>{count}</span></Button>})}
@@ -141,7 +166,7 @@ export default function TodayDashboard({ rows, today,overview }: Props) {
           role="status"
           className="topride-surface rounded-2xl border border-dashed p-8 text-center text-sm text-gray-500 dark:border-gray-700 sm:p-10"
         >
-          {t(tasks.length === 0 ? "empty" : "noMatches")}
+          {t(tasks.length ? "noMatches" : tomorrow ? "emptyTomorrow" : "empty")}
         </p>
       ) : (
         <div className="space-y-3">
@@ -226,7 +251,7 @@ export default function TodayDashboard({ rows, today,overview }: Props) {
         </div>
       )}
 
-      <p className="mt-3 text-xs text-gray-500">{t("refreshHint")}</p>
+      <p className="mt-3 text-xs text-gray-500">{t(tomorrow ? "tomorrowHint" : "refreshHint")}</p>
       </div>
       {overview&&<Events data={overview}/>}
       </div></section>
