@@ -935,3 +935,103 @@ body {
 .booking-form-scroll #booking-gear { scroll-margin-top: -16px; }
 .booking-form-scroll :is(section,fieldset,div)[id] { scroll-margin-top: .5rem; }
 @media (prefers-reduced-motion:reduce) { .booking-form-scroll {scroll-behavior:auto;} }
+
+/* Screen-only mountain artwork. Keep the canvas opaque beneath the work area. */
+@media screen {
+  :root {
+    --tr-peaks: url("/alpine-day.webp");
+    --tr-accent: #ff7100;
+    --tr-sky: #f5f8fb;
+    --tr-side: #fff;
+  }
+  html.dark {
+    --tr-peaks: url("/alpine-night.webp");
+    --tr-sky: #0b0b0c;
+    --tr-side: #0d0d0e;
+    --tr-canvas: #0b0b0c;
+    --tr-surface: #161617;
+  }
+  [data-slot="sidebar-inset"] {
+    background-image:
+      linear-gradient(to bottom, transparent 44%, var(--tr-canvas) 100%),
+      linear-gradient(90deg, var(--tr-sky) 4%, color-mix(in srgb, var(--tr-sky) 90%, transparent) 25%, transparent 55%, transparent 73%, color-mix(in srgb, var(--tr-sky) 78%, transparent)),
+      var(--tr-peaks);
+    background-position: top, top, 50% 32px;
+    background-size: 100% 258px, 100% 258px, 100% 226px;
+    background-repeat: no-repeat;
+
+  }
+  .topride-header {
+    background: color-mix(in srgb, var(--tr-sky) 79%, transparent);
+    backdrop-filter: blur(14px);
+    border-color: transparent;
+  }
+  .alpine-today { min-height: 84px; }
+  .alpine-today h1 { font-weight: 800; font-style: italic; }
+  .alpine-today h1 + p { color: var(--tr-ink); }
+  .alpine-today h1 + p::after {
+    content: "";
+    display: block;
+    width: 48px;
+    height: 3px;
+    margin-top: 10px;
+    background: var(--tr-accent);
+  }
+  .topride-shell header:has(h1) :is(a,button).border-gray-300,
+  .alpine-today a[href="#tasks"]:not(.border-gray-300) {
+    background-color: var(--tr-surface);
+  }
+  .topride-shell header:has(h1) :is(a,button).border-gray-300:hover {
+    border-color: var(--tr-accent);
+  }
+  .topride-shell header:not(.alpine-today) h1 + p {
+    max-width: 46ch;
+    color: var(--tr-ink);
+    text-shadow: 0 0 5px var(--tr-sky), 0 0 10px var(--tr-sky);
+  }
+  [data-slot="sidebar-inner"], [data-slot="sidebar"][data-mobile="true"] { background: var(--tr-side); }
+  .alpine-brand:has(span) { flex-direction: column; gap: 8px; text-align: center; }
+  .alpine-brand img { width: min(104px, 12vh); height: auto; max-width: 100%; }
+  .alpine-brand:not(:has(span)) img { width: 44px; }
+  [data-slot="sidebar-content"] { display: flex; flex-direction: column; }
+  [data-slot="sidebar-content"] nav { flex: none; }
+  .alpine-ridge {
+    margin: auto -12px 0;
+    flex: 1 1 0;
+    max-height: 270px;
+    background: var(--tr-peaks) 53% 42% / auto 125% no-repeat;
+    mask-image: linear-gradient(transparent, #000 38%, #000 64%, transparent);
+  }
+  .top-ride-nav-item-active, .top-ride-nav-item-active:hover {
+    background: linear-gradient(105deg,#ff841a,#ffb867 55%,#fff0dc);
+    box-shadow: inset 0 0 0 1px #f778183d, 0 3px 14px #ff720015;
+    color: #2b1606;
+  }
+  .dark .top-ride-nav-item-active, .dark .top-ride-nav-item-active:hover {
+    background: linear-gradient(105deg,#af4600,#702c00 48%,#22150e);
+    box-shadow: inset 0 0 0 1px #ff811760, 0 3px 16px #ff720018;
+    color: white;
+  }
+  .alpine-primary.bg-brand-500:not(:disabled):not([aria-disabled="true"]) {
+    background-image: linear-gradient(115deg,#ff941f,var(--tr-accent) 75%);
+    box-shadow: inset 0 1px #ffffff40, 0 3px 12px #f76c001f;
+  }
+  .alpine-primary.bg-brand-500:enabled:hover, a.alpine-primary.bg-brand-500:hover {
+    background-image: linear-gradient(115deg,#ffa539,#ff8014);
+    box-shadow: 0 3px 16px #ff73003d;
+  }
+}
+@media screen and (max-width: 767px) {
+  [data-slot="sidebar-inset"] {
+    background-size: 100% 196px, 100% 196px, 600px 172px;
+    background-position: top, top, 35% 24px;
+  }
+}
+@media screen and (max-width: 479px) {
+  .alpine-today { flex-direction: column; align-items: flex-start; }
+  .alpine-today h1 + p { text-shadow: 0 0 5px var(--tr-sky), 0 0 8px var(--tr-sky); }
+}
+@media screen and (max-height: 800px) {
+  .alpine-brand:has(span) { flex-direction: row; text-align: start; }
+  .alpine-brand:has(span) img { width: 56px; }
+}

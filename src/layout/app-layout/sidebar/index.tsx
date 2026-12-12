@@ -73,8 +73,8 @@ export default function AppSidebar({name}:{name:string}) {
       <AppSidebarHeader showContent={showContent} />
 
       <SidebarContent className="overflow-y-auto px-3 pt-2">
-        <nav className="mb-6">
-          <div className="flex flex-col gap-8">
+        <nav className="mb-3">
+          <div className="flex flex-col gap-4">
             {activeSections.map((section) => (
               <SidebarNavGroup
                 key={section.type}
@@ -89,6 +89,7 @@ export default function AppSidebar({name}:{name:string}) {
             ))}
           </div>
         </nav>
+        {showContent && <div aria-hidden="true" className="alpine-ridge" />}
       </SidebarContent>
       <SidebarFooter className="border-t border-divider p-4">
         <div className="flex items-center gap-2.5">
