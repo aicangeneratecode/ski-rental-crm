@@ -72,7 +72,7 @@ export default function ArchiveBookingButton({
       </Button>
 
       <Dialog open={open} onOpenChange={(value) => { if (!busy) setOpen(value); }}>
-        <DialogContent role="alertdialog" showCloseButton={false} className="sm:max-w-md dark:bg-[#1b1e21]">
+        <DialogContent role="alertdialog" showCloseButton={false} className="sm:max-w-md dark:bg-surface">
           <DialogHeader>
             <DialogTitle>{t(archived ? "restoreTitle" : "archiveTitle")}</DialogTitle>
             <DialogDescription>{t(archived ? "restoreQuestion" : "archiveQuestion", { name: label })}</DialogDescription>

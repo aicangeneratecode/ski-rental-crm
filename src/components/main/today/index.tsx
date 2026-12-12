@@ -156,10 +156,10 @@ export default function TodayDashboard({ rows, today }: Props) {
             type="button"
             aria-pressed={filter === kind}
             onClick={() => setFilter(kind)}
-            className={`topride-kpi rounded-2xl border bg-white p-4 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 dark:bg-[#1b1e21] sm:p-5 ${
+            className={`topride-kpi rounded-2xl border bg-white p-4 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 dark:bg-surface sm:p-5 ${
               filter === kind
                 ? "border-brand-500 bg-brand-50/40 ring-1 ring-brand-500 dark:bg-brand-500/10"
-                : "border-[#e9e6e1] dark:border-[#313337]"
+                : "border-divider dark:border-divider"
             }`}
           >
             <span className="block text-sm text-gray-500">

@@ -86,7 +86,7 @@ const selectedItem = rows.find((row) => row.id === selectedId);
         {statuses.map((value) => (
           <div
             key={value}
-            className="topride-kpi rounded-2xl border bg-white p-4 dark:bg-[#1b1e21] sm:p-5"
+            className="topride-kpi rounded-2xl border bg-white p-4 dark:bg-surface sm:p-5"
           >
             <p className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
               <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${value === "READY" ? "bg-emerald-500" : value === "MAINTENANCE" ? "bg-amber-500" : "bg-gray-400"}`} />

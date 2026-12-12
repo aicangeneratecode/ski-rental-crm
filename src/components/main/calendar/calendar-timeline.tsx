@@ -62,10 +62,10 @@ export default function CalendarTimeline({
       role="region"
       aria-label={t("timeline")}
       tabIndex={0}
-      className="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white focus-visible:outline-2 focus-visible:outline-brand-500 md:block dark:border-gray-800 dark:bg-[#1b1e21]"
+      className="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white focus-visible:outline-2 focus-visible:outline-brand-500 md:block dark:border-gray-800 dark:bg-surface"
     >
       <div className="min-w-[840px]">
-        <div className="grid grid-cols-7 border-b border-gray-200 bg-gray-50/70 dark:border-gray-800 dark:bg-[#202427]">
+        <div className="grid grid-cols-7 border-b border-gray-200 bg-gray-50/70 dark:border-gray-800 dark:bg-gray-800">
           {weekdays.map((day, index) => (
             <div
               key={day}

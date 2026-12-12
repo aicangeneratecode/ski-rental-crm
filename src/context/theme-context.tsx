@@ -32,9 +32,9 @@ function readMode(): ThemeMode {
   try {
     const stored =
       localStorage.getItem("theme-mode") ?? localStorage.getItem("theme");
-    return stored === "dark" || stored === "auto" ? stored : "light";
+    return stored === "light" || stored === "auto" ? stored : "dark";
   } catch {
-    return "light";
+    return "dark";
   }
 }
 function readSnapshot() {
@@ -48,7 +48,7 @@ function readSnapshot() {
   return `${mode}:${resolved}`;
 }
 function serverSnapshot() {
-  return "light:light";
+  return "dark:dark";
 }
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const snapshot = useSyncExternalStore(

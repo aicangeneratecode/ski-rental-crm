@@ -38,7 +38,7 @@ function cashBuckets(days: CashDay[]) {
   }
   return out;
 }
-const metric="topride-kpi rounded-2xl border bg-white p-4 dark:bg-[#1b1e21]";
+const metric="topride-kpi rounded-2xl border bg-white p-4 dark:bg-surface";
 const panel="topride-surface rounded-2xl border p-4 sm:p-5";
 
 export default function ReportsDashboard({data,today}:{data:ReportData;today:string}) {

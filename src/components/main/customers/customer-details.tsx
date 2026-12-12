@@ -41,7 +41,7 @@ export default function CustomerDetails({ customer, onClose, onEdit, onMerge }: 
   return (
     <Sheet open onOpenChange={(open) => { if (!open) onClose(); }}>
       <SheetContent side="right" style={{ width: "min(100vw, 680px)", maxWidth: "none" }}
-        className="overflow-y-auto border-[#e9e6e1] dark:border-[#313337] dark:bg-[#1b1e21]">
+        className="overflow-y-auto border-divider dark:border-divider dark:bg-surface">
         <SheetHeader>
           <SheetTitle>{t("open")}</SheetTitle>
           <SheetDescription>{t("description")}</SheetDescription>

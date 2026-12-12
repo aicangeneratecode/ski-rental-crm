@@ -194,7 +194,7 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
     >
       <SheetContent
         side="right"
-        className="booking-details-sheet border-[#e9e6e1] dark:border-[#313337] dark:bg-[#1b1e21]"
+        className="booking-details-sheet border-divider dark:border-divider dark:bg-surface"
       >
         <SheetHeader>
           <SheetTitle>

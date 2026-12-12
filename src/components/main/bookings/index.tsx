@@ -100,20 +100,20 @@ export default function Bookings({ rows, customers, equipment, today, prefillCus
 
       <div className="hidden grid-cols-2 gap-3 sm:grid lg:grid-cols-5">
         <button type="button" aria-pressed={filters.view === "all"} onClick={() => setFilter("view", "all")}
-          className={`rounded-2xl border p-4 text-start shadow-theme-xs transition-colors hover:border-brand-300 dark:hover:border-brand-700 ${filters.view === "all" ? "border-brand-400 bg-brand-50 dark:border-brand-700 dark:bg-brand-500/10" : "border-gray-200 bg-white dark:border-gray-800 dark:bg-[#1b1e21]"}`}>
+          className={`rounded-2xl border p-4 text-start shadow-theme-xs transition-colors hover:border-brand-300 dark:hover:border-brand-700 ${filters.view === "all" ? "border-brand-400 bg-brand-50 dark:border-brand-700 dark:bg-brand-500/10" : "border-gray-200 bg-white dark:border-gray-800 dark:bg-surface"}`}>
           <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{w("metrics.all")}</span>
           <strong className="mt-2 block text-2xl font-bold tabular-nums">{counts.all}</strong>
         </button>
         {highlights.map((view) => (
           <button key={view} type="button" aria-pressed={filters.view === view} onClick={() => setFilter("view", view)}
-            className={`rounded-2xl border p-4 text-start shadow-theme-xs transition-colors hover:border-brand-300 dark:hover:border-brand-700 ${filters.view === view ? "border-brand-400 bg-brand-50 dark:border-brand-700 dark:bg-brand-500/10" : "border-gray-200 bg-white dark:border-gray-800 dark:bg-[#1b1e21]"}`}>
+            className={`rounded-2xl border p-4 text-start shadow-theme-xs transition-colors hover:border-brand-300 dark:hover:border-brand-700 ${filters.view === view ? "border-brand-400 bg-brand-50 dark:border-brand-700 dark:bg-brand-500/10" : "border-gray-200 bg-white dark:border-gray-800 dark:bg-surface"}`}>
             <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{w(`metrics.${view}`)}</span>
             <strong className={`mt-2 block text-2xl font-bold tabular-nums ${view === "attention" && counts[view] > 0 ? "text-red-600 dark:text-red-400" : ""}`}>{counts[view]}</strong>
           </button>
         ))}
       </div>
 
-      <section aria-label={w("controls")} className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-[#1b1e21]">
+      <section aria-label={w("controls")} className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-surface">
         <div className="flex items-center gap-2 px-3 pt-2 sm:hidden">
           <select aria-label={w("controls")} value={filters.view} onChange={event => setFilter("view", event.target.value as RentalView)} className={`${selectClasses} min-w-0 flex-1`}>
             {views.map(view => <option key={view} value={view}>{w(`views.${view}`)} · {counts[view]}</option>)}
@@ -194,7 +194,7 @@ export default function Bookings({ rows, customers, equipment, today, prefillCus
       </div>
 
       {shown.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-14 text-center dark:border-gray-700 dark:bg-[#1b1e21]">
+        <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-14 text-center dark:border-gray-700 dark:bg-surface">
           <h2 className="font-semibold">{rows.length === 0 ? t("empty") : t("layout.empty")}</h2>
           <p className="mt-2 text-sm text-gray-500">{t("layout.emptyHint")}</p>
           {rows.length > 0 && <Button type="button" variant="outline" className="mt-5" onClick={reset}>{t("layout.reset")}</Button>}

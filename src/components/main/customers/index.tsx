@@ -89,19 +89,19 @@ export default function Customers({ rows }: CustomersProps) {
       </header>
 
       <div className="flex flex-wrap gap-2">
-        <span className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-medium text-gray-500 shadow-theme-xs dark:border-gray-800 dark:bg-[#1b1e21] dark:text-gray-400">
+        <span className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-medium text-gray-500 shadow-theme-xs dark:border-gray-800 dark:bg-surface dark:text-gray-400">
           {w("totalClients")} <strong className="text-sm font-bold tabular-nums text-gray-900 dark:text-gray-100">{rows.length}</strong>
         </span>
         <button type="button" aria-pressed={balanceFilter === "withBalance"}
           onClick={() => { setBalanceFilter((value) => value === "withBalance" ? "all" : "withBalance"); setPage(1); }}
           className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-theme-xs transition-colors focus-visible:outline-2 focus-visible:outline-brand-500 ${balanceFilter === "withBalance"
             ? "border-brand-400 bg-brand-50 text-brand-800 dark:border-brand-700 dark:bg-brand-500/15 dark:text-brand-300"
-            : "border-gray-200 bg-white text-gray-600 hover:border-brand-300 dark:border-gray-800 dark:bg-[#1b1e21] dark:text-gray-300"}`}>
+            : "border-gray-200 bg-white text-gray-600 hover:border-brand-300 dark:border-gray-800 dark:bg-surface dark:text-gray-300"}`}>
           {w("withBalance")} <strong className="text-sm font-bold tabular-nums">{withBalanceCount}</strong>
         </button>
       </div>
 
-      <section aria-label={w("filters")} className="grid gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs dark:border-gray-800 dark:bg-[#1b1e21] md:grid-cols-2 xl:grid-cols-[minmax(220px,1.6fr)_minmax(150px,1fr)_minmax(150px,1fr)_minmax(170px,1fr)]">
+      <section aria-label={w("filters")} className="grid gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs dark:border-gray-800 dark:bg-surface md:grid-cols-2 xl:grid-cols-[minmax(220px,1.6fr)_minmax(150px,1fr)_minmax(150px,1fr)_minmax(170px,1fr)]">
         <label className="min-w-0">
           <span className="mb-1.5 block text-xs font-semibold text-gray-500 dark:text-gray-400">{w("searchLabel")}</span>
           <Input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }}
@@ -159,7 +159,7 @@ export default function Customers({ rows }: CustomersProps) {
           </div>
         </section>
       ) : (
-        <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center dark:border-gray-700 dark:bg-[#1b1e21]">
+        <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center dark:border-gray-700 dark:bg-surface">
           <h2 className="font-semibold">{t(rows.length ? "noMatches" : "empty")}</h2>
           <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{t(rows.length ? "search" : "emptyHint")}</p>
           {rows.length > 0 && <Button variant="outline" className="mt-5" onClick={resetFilters}>{t("reset")}</Button>}

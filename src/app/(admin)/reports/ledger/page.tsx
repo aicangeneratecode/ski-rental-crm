@@ -10,7 +10,7 @@ import ComponentCard from "@/components/common/component-card";
 
 export const metadata:Metadata={title:"Журнал операций | TOP RIDE"};
 export const dynamic="force-dynamic";
-const surface="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-[#1b1e21]";
+const surface="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-surface";
 
 export default async function Page({searchParams}:{
   searchParams:Promise<{
