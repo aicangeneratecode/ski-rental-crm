@@ -56,13 +56,14 @@ export async function loadLedgerPage(period: ReportPeriod, filter: LedgerFilters
       OR POSITION(${filter.query} IN c.phone)>0
       OR POSITION(LOWER(${filter.query}) IN LOWER(b.id::text))>0
     )` : Prisma.empty;
+  // Payment.createdAt stores UTC wall time. Compare like timestamps even on non-UTC database sessions.
   const conditionCursor=after ? Prisma.sql`
-    AND (p."createdAt" < ${after.timestamp} OR
-      (p."createdAt" = ${after.timestamp} AND p.id < ${after.id}::uuid))`
+    AND (p."createdAt" < ${after.timestamp.toISOString()}::timestamp OR
+      (p."createdAt" = ${after.timestamp.toISOString()}::timestamp AND p.id < ${after.id}::uuid))`
     : Prisma.empty;
   const rows = await getDb().$queryRaw<LedgerRaw[]>`
     SELECT p.id, p."bookingId" AS "bookingId",
-      (p."createdAt" AT TIME ZONE 'UTC') AS "createdAt",
+      p."createdAt" AS "createdAt",
       p.amount,p.kind::text AS kind,p.method::text AS method,p.note,
       c.name AS "customerName",c.phone AS "customerPhone",
       u.name AS "employeeName"
