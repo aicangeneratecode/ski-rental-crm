@@ -91,9 +91,9 @@ export default function AppSidebar({name}:{name:string}) {
         </nav>
         {showContent && <div aria-hidden="true" className="alpine-ridge" />}
       </SidebarContent>
-      <SidebarFooter className="border-t border-divider p-4">
+      <SidebarFooter className="border-t border-divider p-4 text-gray-900 dark:text-gray-100">
         <div className="flex items-center gap-2.5">
-          {showContent && <><span className="grid size-9 shrink-0 place-items-center rounded-full bg-gray-100 font-semibold dark:bg-gray-800">{name.slice(0,1).toUpperCase()}</span>
+          {showContent && <><span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 font-bold text-brand-800 dark:bg-brand-500/15 dark:text-brand-300">{name.slice(0,1).toUpperCase()}</span>
           <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={name}>{name}</span></>}
           <SignOutButton/>
         </div>

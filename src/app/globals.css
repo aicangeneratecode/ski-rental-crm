@@ -952,15 +952,30 @@ body {
     --tr-surface: #161617;
   }
   [data-slot="sidebar-inset"] {
-    background-image:
-      linear-gradient(to bottom, transparent 44%, var(--tr-canvas) 100%),
-      linear-gradient(90deg, var(--tr-sky) 4%, color-mix(in srgb, var(--tr-sky) 90%, transparent) 25%, transparent 55%, transparent 73%, color-mix(in srgb, var(--tr-sky) 78%, transparent)),
-      var(--tr-peaks);
-    background-position: top, top, 50% 32px;
-    background-size: 100% 258px, 100% 258px, 100% 226px;
-    background-repeat: no-repeat;
-
+    isolation: isolate;
   }
+  /* Align the summit at 21% of the photo with the space below the toolbar. */
+  [data-slot="sidebar-inset"]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset: 0 0 auto;
+    height: 268px;
+    max-width: 1420px;
+    margin-inline: auto;
+    background: linear-gradient(90deg, var(--tr-canvas), var(--tr-sky) 10%, transparent 54%, transparent 74%, var(--tr-canvas)),
+      var(--tr-peaks) 50% calc(21% + 27px) / clamp(780px, 100%, 1420px) auto no-repeat;
+    mask-image: linear-gradient(transparent 0, #000 28%, #000 46%, transparent);
+  }
+  .topride-kpi svg {
+    box-sizing: content-box;
+    padding: 6px;
+    background: color-mix(in srgb, var(--tr-accent) 11%, transparent);
+    border-radius: 10px;
+  }
+  .topride-kpi:is(:hover,:focus-visible) { border-color: var(--tr-accent); }
+  .topride-kpi strong { overflow-wrap: anywhere; }
   .topride-header {
     background: color-mix(in srgb, var(--tr-sky) 79%, transparent);
     backdrop-filter: blur(14px);
@@ -984,7 +999,7 @@ body {
   .topride-shell header:has(h1) :is(a,button).border-gray-300:hover {
     border-color: var(--tr-accent);
   }
-  .topride-shell header:not(.alpine-today) h1 + p {
+  .topride-shell header:not(.alpine-today) h1 + p.text-gray-500 {
     max-width: 46ch;
     color: var(--tr-ink);
     text-shadow: 0 0 5px var(--tr-sky), 0 0 10px var(--tr-sky);
@@ -1022,9 +1037,12 @@ body {
   }
 }
 @media screen and (max-width: 767px) {
-  [data-slot="sidebar-inset"] {
-    background-size: 100% 196px, 100% 196px, 600px 172px;
-    background-position: top, top, 35% 24px;
+  [data-slot="sidebar-inset"]::before {
+    height: 210px;
+    background-size: 100% 100%, 640px auto;
+    background-position: center, 38% calc(21% + 24px);
+  }
+  .topride-kpi svg { padding: 3px; border-radius: 6px;
   }
 }
 @media screen and (max-width: 479px) {

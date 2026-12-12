@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarIcon } from "@/icons";
 import EditBookingCustomer from "./edit-booking-customer";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -162,15 +163,21 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
   if (fullPage) return (
     <article className="mx-auto w-full max-w-screen-2xl space-y-5 text-gray-900 dark:text-gray-100">
       <Link href="/bookings" className={buttonVariants({variant:"ghost"})}>← {t("backToBookings")}</Link>
-      <header className="flex flex-wrap items-end justify-between gap-5 rounded-2xl border-s-4 border-brand-500 bg-gray-900 px-5 py-6 text-white sm:px-8 dark:bg-gray-800">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-s-4 border-brand-500 bg-gray-900 px-5 py-6 text-white sm:px-8 dark:bg-gray-800">
         <div className="min-w-0">
           <p className="text-sm font-medium text-brand-300">{t("reference", {id: booking.id.slice(0,8).toUpperCase()})}</p>
           <h1 className="mt-2 break-words text-2xl font-bold sm:text-3xl">{booking.customerName}</h1>
-          <p className="mt-2 text-sm text-gray-200">{formatBookingDate(booking.startDate)} — {formatBookingDate(booking.endDate)}</p>
+          <p className="mt-3 flex items-center gap-2 text-sm font-medium text-gray-100 tabular-nums">
+            <CalendarIcon aria-hidden="true" className="size-4 shrink-0 text-brand-400" />
+            {formatBookingDate(booking.startDate)} — {formatBookingDate(booking.endDate)}
+          </p>
         </div>
-        <div><p className="text-sm text-gray-300">{t("total")}</p><p className="text-3xl font-semibold tabular-nums">{formatBookingMoney(booking.total)}</p></div>
+        <div className="flex w-full flex-wrap items-baseline justify-between gap-2 border-t border-white/15 pt-3 sm:block sm:w-auto sm:border-0 sm:pt-0 sm:text-end">
+          <p className="text-sm text-gray-300">{t("total")}</p>
+          <p className="text-xl font-semibold tabular-nums sm:text-3xl">{formatBookingMoney(booking.total)}</p>
+        </div>
       </header>
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,3fr)]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(17rem,1fr)_minmax(0,3fr)]">
         <aside className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
           <span className="inline-block rounded-full bg-brand-50 px-3 py-1 text-sm font-semibold text-brand-800 dark:bg-gray-800 dark:text-brand-300">{t(`statuses.${booking.status}`)}</span>
           <p className="font-medium">{booking.customerPhone}</p>
@@ -181,8 +188,8 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
           {booking.status !== "CANCELLED" && <Link href={`/agreements/${booking.id}`} target="_blank" rel="noopener noreferrer" className={buttonVariants({variant:"outline"})}>{agreementT("button")}</Link>}
         </aside>
         <section className="min-w-0 space-y-5 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 dark:border-gray-700 dark:bg-gray-900">
-          <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-4 dark:border-gray-700">
-            {tabs.map(value => <Button key={value} variant={tab === value ? "default" : "ghost"} aria-pressed={tab === value} onClick={() => setTab(value)}>{t(`layout.${value}`)}</Button>)}
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 sm:inline-flex dark:bg-gray-800">
+            {tabs.map(value => <Button key={value} className="min-w-0 px-1 text-xs sm:px-4 sm:text-sm" variant={tab === value ? "default" : "ghost"} aria-pressed={tab === value} onClick={() => setTab(value)}>{t(`layout.${value}`)}</Button>)}
           </div>
           {tab === "overview" && <BookingCalculation booking={booking}/>}
           {tab === "payment" && <BookingPayments bookingId={booking.id}/>}
