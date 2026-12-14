@@ -1,18 +1,33 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import BookingDetails from "@/components/main/bookings/booking-details";
+import BookingPageEditor from "@/components/main/bookings/booking-page-editor";
+import { loadBookingData } from "../load-booking-data";
 import { getDb } from "@/lib/db";
 import { requireStaff } from "@/lib/require-staff";
 
 export const dynamic = "force-dynamic";
 export default async function BookingPage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ mode?: string }>;
   params: Promise<{ id: string }>;
 }) {
   await requireStaff();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
+  const { mode } = await searchParams;
+  if (mode === "edit" || mode === "extend") {
+    const { rows, customers, equipment } = await loadBookingData(id);
+    const [row] = rows;
+    if (!row) notFound();
+    if (!row.archivedAt && (row.status === "RESERVED" || (row.status === "ISSUED" && mode === "extend"))) {
+      return <BookingPageEditor booking={row} customers={customers} equipment={equipment} mode={mode} />;
+    }
+    return <BookingDetails fullPage booking={row} />;
+  }
+
   const booking = await getDb().booking.findUnique({
     where: { id },
     omit: { createdAt: true, updatedAt: true },

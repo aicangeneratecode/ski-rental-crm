@@ -164,7 +164,21 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
   </>;
   if (fullPage) return (
     <article className="mx-auto w-full max-w-screen-2xl space-y-5 text-gray-900 dark:text-gray-100">
-      <Link href="/bookings" className={buttonVariants({variant:"ghost"})}>← {t("backToBookings")}</Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link href="/bookings" className={buttonVariants({variant:"ghost"})}>← {t("backToBookings")}</Link>
+        {!booking.archivedAt && (booking.status === "RESERVED" || booking.status === "ISSUED") && (
+          <div className="flex flex-wrap gap-2">
+            {booking.status === "RESERVED" && (
+              <Link href={`/bookings/${booking.id}?mode=edit`} prefetch={false} className={buttonVariants()}>
+                {t("editBooking")}
+              </Link>
+            )}
+            <Link href={`/bookings/${booking.id}?mode=extend`} prefetch={false} className={buttonVariants({variant:"outline"})}>
+              {t("extendBooking")}
+            </Link>
+          </div>
+        )}
+      </div>
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-s-4 border-brand-500 bg-gray-900 px-5 py-6 text-white sm:px-8 dark:bg-gray-800">
         <div className="min-w-0">
           <p className="text-sm font-medium text-brand-300">{t("reference", {id: booking.id.slice(0,8).toUpperCase()})}</p>

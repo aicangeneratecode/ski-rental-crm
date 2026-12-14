@@ -45,7 +45,7 @@ type Props = {
   customers: BookingCustomer[];
   equipment: BookingEquipment[];
   onClose: () => void;
-  onSaved: () => void;
+  onSaved?: () => void;
   booking?: RentalRow;
   editMode?: "edit" | "extend";
   initialCustomerId?: string;
@@ -261,7 +261,7 @@ export default function BookingForm({
       }
 
       router.refresh();
-      onSaved();
+      onSaved?.();
       onClose();
     } catch {
       setError("database");
