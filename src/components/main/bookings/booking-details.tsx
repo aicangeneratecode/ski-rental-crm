@@ -21,6 +21,7 @@ import {
   type BookingRow,
 } from "@/lib/bookings/types";
 
+import ShareBooking from "./share-booking";
 import BookingActions from "./booking-actions";
 import BookingHistory from "./booking-history";
 import BookingCalculation from "./booking-calculation";
@@ -126,6 +127,7 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
           )}
         </div>
         <div className={fullPage ? "flex flex-wrap gap-3" : "booking-details-actions"}>
+          <ShareBooking id={booking.id} />
           {!fullPage && <BookingArchiveActions booking={booking} onDeleted={onClose} />}
           {booking.status !== "CANCELLED" && (
             <Link
@@ -166,18 +168,21 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
     <article className="mx-auto w-full max-w-screen-2xl space-y-5 text-gray-900 dark:text-gray-100">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href="/bookings" className={buttonVariants({variant:"ghost"})}>← {t("backToBookings")}</Link>
-        {!booking.archivedAt && (booking.status === "RESERVED" || booking.status === "ISSUED") && (
-          <div className="flex flex-wrap gap-2">
-            {booking.status === "RESERVED" && (
-              <Link href={`/bookings/${booking.id}?mode=edit`} prefetch={false} className={buttonVariants()}>
-                {t("editBooking")}
+        <div className="flex flex-wrap gap-2">
+          <ShareBooking id={booking.id} />
+          {!booking.archivedAt && (booking.status === "RESERVED" || booking.status === "ISSUED") && (
+            <>
+              {booking.status === "RESERVED" && (
+                <Link href={`/bookings/${booking.id}?mode=edit`} prefetch={false} className={buttonVariants()}>
+                  {t("editBooking")}
+                </Link>
+              )}
+              <Link href={`/bookings/${booking.id}?mode=extend`} prefetch={false} className={buttonVariants({variant:"outline"})}>
+                {t("extendBooking")}
               </Link>
-            )}
-            <Link href={`/bookings/${booking.id}?mode=extend`} prefetch={false} className={buttonVariants({variant:"outline"})}>
-              {t("extendBooking")}
-            </Link>
-          </div>
-        )}
+            </>
+          )}
+        </div>
       </div>
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-s-4 border-brand-500 bg-gray-900 px-5 py-6 text-white sm:px-8 dark:bg-gray-800">
         <div className="min-w-0">
