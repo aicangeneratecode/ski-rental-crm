@@ -1023,6 +1023,7 @@
     "overallBalance": "Всего к оплате: {amount}"
   },
   "deleteRecord": {
+    "remove": "Удалить",
     "title": "Удалить запись?",
     "question": "Действительно ли вы хотите удалить «{name}»?",
     "open": "Удалить: {name}",

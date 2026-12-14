@@ -1,3 +1,4 @@
+import BookingArchiveActions from "./archive-booking-button";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -133,6 +134,7 @@ export default function RentalTable({
                         <PencilIcon />
                       </Button>
                     )}
+                    <BookingArchiveActions booking={row} />
                     <Link
                       className={buttonVariants({
                         variant: "ghost",

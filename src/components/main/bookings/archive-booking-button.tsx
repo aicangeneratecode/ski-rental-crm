@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import DeleteRecordButton from "@/components/common/delete-record-button";
+import { canArchiveBookingStatus } from "@/lib/deletion/policy";
 import { ArchiveIcon } from "@/icons";
 import { useRouter } from "@/i18n/navigation";
 import { changeBookingArchive, type ArchiveBookingResult } from "@/lib/bookings/archive-actions";
@@ -23,7 +25,36 @@ const errorKey: Record<Failure, string> = {
   database: "errors.database",
 };
 
-export default function ArchiveBookingButton({
+type ArchiveActionsProps = {
+  booking: { id: string; version: number; status: string; archivedAt?: string | null };
+  onDeleted?: () => void;
+  fullPage?: boolean;
+};
+
+export default function BookingArchiveActions({ booking, onDeleted, fullPage }: ArchiveActionsProps) {
+  const t = useTranslations("bookings");
+  const router = useRouter();
+  if (!canArchiveBookingStatus(booking.status)) return null;
+
+  const { id, version, archivedAt } = booking;
+  const label = t("reference", { id: id.slice(0, 8).toUpperCase() });
+  return (
+    <>
+      <ArchiveBookingButton key={version} id={id} version={version} label={label} archived={Boolean(archivedAt)} />
+      {archivedAt && (
+        <DeleteRecordButton
+          kind="booking"
+          id={id}
+          version={version}
+          label={label}
+          onDeleted={fullPage ? () => router.replace("/bookings") : onDeleted}
+        />
+      )}
+    </>
+  );
+}
+
+function ArchiveBookingButton({
   id, version, label, archived,
 }: { id: string; version: number; label: string; archived: boolean }) {
   const t = useTranslations("bookingArchive");
@@ -68,7 +99,7 @@ export default function ArchiveBookingButton({
         className="gap-1.5"
       >
         <ArchiveIcon className="size-4" />
-        <span className="hidden sm:inline">{t(archived ? "restore" : "archive")}</span>
+        <span>{t(archived ? "restore" : "archive")}</span>
       </Button>
 
       <Dialog open={open} onOpenChange={(value) => { if (!busy) setOpen(value); }}>

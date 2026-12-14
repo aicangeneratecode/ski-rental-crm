@@ -1,10 +1,9 @@
 "use client";
 
+import BookingArchiveActions from "./archive-booking-button";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Button, buttonVariants } from "@/components/ui/button";
-import ArchiveBookingButton from "./archive-booking-button";
-import DeleteRecordButton from "@/components/common/delete-record-button";
 import { getTodayKind } from "@/lib/bookings/today";
 import { formatBookingDate, formatBookingMoney } from "@/lib/bookings/types";
 import BookingActions from "./booking-actions";
@@ -235,22 +234,7 @@ export default function BookingRentalCard({
                 </Button>
               </>
             )}
-          {(row.status === "RETURNED" || row.status === "CANCELLED") && (
-            <ArchiveBookingButton
-              id={row.id}
-              version={row.version}
-              archived={isArchived}
-              label={t("reference", { id: row.id.slice(0, 8).toUpperCase() })}
-            />
-          )}
-          {isArchived && (
-            <DeleteRecordButton
-              kind="booking"
-              id={row.id}
-              version={row.version}
-              label={t("reference", { id: row.id.slice(0, 8).toUpperCase() })}
-            />
-          )}
+          <BookingArchiveActions booking={row} />
           <Link prefetch={false} href={`/bookings/${row.id}`} className={buttonVariants({size:"sm"})}>Открыть</Link>
           <Button
             type="button"

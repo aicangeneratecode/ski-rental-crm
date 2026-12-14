@@ -1,5 +1,6 @@
 "use client";
 
+import BookingArchiveActions from "./archive-booking-button";
 import { CalendarIcon } from "@/icons";
 import EditBookingCustomer from "./edit-booking-customer";
 import { useState } from "react";
@@ -125,6 +126,7 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
           )}
         </div>
         <div className={fullPage ? "flex flex-wrap gap-3" : "booking-details-actions"}>
+          {!fullPage && <BookingArchiveActions booking={booking} onDeleted={onClose} />}
           {booking.status !== "CANCELLED" && (
             <Link
               href={`/agreements/${booking.id}`}
@@ -184,6 +186,7 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
           {booking.customerId && <EditBookingCustomer id={booking.customerId}/>}
           <p className="text-sm">{t("paidDays", {count:booking.paidDays})}</p>
           {actions}
+          <BookingArchiveActions booking={booking} fullPage />
           {booking.notes && <p className="whitespace-pre-wrap break-words border-t pt-3 text-sm">{booking.notes}</p>}
           {booking.status !== "CANCELLED" && <Link href={`/agreements/${booking.id}`} target="_blank" rel="noopener noreferrer" className={buttonVariants({variant:"outline"})}>{agreementT("button")}</Link>}
         </aside>

@@ -71,7 +71,7 @@ export default function DeleteRecordButton({
     <>
       <Button
         type="button"
-        size="icon-sm"
+        size={kind === "booking" ? "sm" : "icon-sm"}
         variant="ghost"
         disabled={disabled || busy || finished}
         onClick={() => { setError(null); setOpen(true); }}
@@ -80,6 +80,7 @@ export default function DeleteRecordButton({
         className="shrink-0 text-gray-400 hover:bg-red-50 hover:text-red-700 focus-visible:ring-red-500/30 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
       >
         <TrashBinIcon className="size-4" />
+        {kind === "booking" && t("remove")}
       </Button>
 
       <Dialog open={open} onOpenChange={(next) => { if (!busy) setOpen(next); }}>
