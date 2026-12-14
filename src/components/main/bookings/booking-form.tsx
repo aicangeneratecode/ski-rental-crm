@@ -1,5 +1,6 @@
 "use client";
 
+import EquipmentAvailabilityLink from "./equipment-availability-link";
 import {freeProtection,protectionCodes} from "@/lib/equipment/protection";
 import EditBookingCustomer from "./edit-booking-customer";
 import { useState } from "react";
@@ -652,7 +653,7 @@ export default function BookingForm({
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-semibold break-words text-gray-900 dark:text-gray-100">
-                              {item.name}
+                              <EquipmentAvailabilityLink id={item.id} label={item.name} />
                               {(selected.quantity ?? 1) > 1
                                 ? ` × ${selected.quantity}`
                                 : ""}

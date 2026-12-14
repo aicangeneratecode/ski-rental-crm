@@ -1,5 +1,6 @@
 "use client";
 
+import EquipmentAvailabilityLink from "./equipment-availability-link";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
@@ -327,7 +328,12 @@ export default function BookingEquipmentPicker({
                         )}
                         <div className="min-w-0">
                           <p className="text-base font-semibold text-gray-900 dark:text-gray-100">
-                            {family.name}
+                            {family.units.length === 1 ? (
+                              <EquipmentAvailabilityLink
+                                id={family.units[0].id}
+                                label={family.name}
+                              />
+                            ) : family.name}
                           </p>
                           <p className="text-xs text-gray-500 dark:text-gray-400">
                             {inventory("tariffs." + family.tariff)}
@@ -335,6 +341,18 @@ export default function BookingEquipmentPicker({
                               ? " · " + family.size
                               : ""}
                           </p>
+                          {family.units.length > 1 && (
+                            <div className="flex flex-wrap items-center gap-x-3 text-sm">
+                              {family.units.map((unit) => (
+                                <EquipmentAvailabilityLink
+                                  key={unit.id}
+                                  id={unit.id}
+                                  label={`#${unit.code}`}
+                                  occupied={isOccupied(unit)}
+                                />
+                              ))}
+                            </div>
+                          )}
                         </div>
                       </div>
                       <div className="gear-rate text-sm">

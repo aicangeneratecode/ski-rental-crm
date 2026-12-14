@@ -1,5 +1,6 @@
 "use client";
 
+import EquipmentAvailabilityLink from "./equipment-availability-link";
 import { useTranslations } from "next-intl";
 import { formatBookingMoney, type BookingRow } from "@/lib/bookings/types";
 
@@ -45,7 +46,7 @@ export default function BookingCalculation({
               >
                 <td className="p-3">
                   <p className="font-medium">
-                    {item.name}
+                    <EquipmentAvailabilityLink id={item.equipmentId} label={item.name} />
                     {(item.quantity ?? 1) > 1 ? ` × ${item.quantity}` : ""}
                   </p>
                   <p className="text-xs text-gray-500">{item.code}</p>
@@ -75,7 +76,7 @@ export default function BookingCalculation({
             className="rounded-xl border border-gray-200 p-3 dark:border-gray-700"
           >
             <p className="font-semibold break-words">
-              {item.name}
+              <EquipmentAvailabilityLink id={item.equipmentId} label={item.name} />
               {(item.quantity ?? 1) > 1 ? ` × ${item.quantity}` : ""}
             </p>
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">

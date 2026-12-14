@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import EquipmentMaintenancePanel from "./equipment-maintenance-panel";
@@ -35,7 +36,12 @@ export default function EquipmentDetails({
   const inventory = useTranslations("inventory");
   const bookingsT = useTranslations("bookings");
 
-  const [tab, setTab] = useState<(typeof tabs)[number]>("overview");
+  const params = useSearchParams();
+  const [tab, setTab] = useState<(typeof tabs)[number]>(
+    params.get("i") === item.id && params.get("tab") === "availability"
+      ? "availability"
+      : "overview",
+  );
 
   const statusColor =
     item.status === "READY"
