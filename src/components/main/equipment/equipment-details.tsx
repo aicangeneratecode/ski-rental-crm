@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import EquipmentMaintenancePanel from "./equipment-maintenance-panel";
 
+import { Link } from "@/i18n/navigation";
 import { formatBookingDate } from "@/lib/bookings/types";
 import { Button } from "@/components/ui/button";
 import {
@@ -180,7 +181,19 @@ export default function EquipmentDetails({
                       </td>
 
                       <td data-label={t("customer")} className="px-4 py-4 align-top">
-                        <p className="font-medium">{booking.customerName}</p>
+                        <Link
+                          href={`/bookings/${booking.id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          prefetch={false}
+                          className="inline-block py-1 font-semibold text-brand-700 underline decoration-dotted underline-offset-4 hover:decoration-solid dark:text-brand-300"
+                        >
+                          {booking.customerName}
+                          <span aria-hidden="true"> ↗</span>
+                          <span className="sr-only">
+                            {" "}{t("openBookingTab", { id: booking.id.slice(0, 8) })}
+                          </span>
+                        </Link>
                         <p className="text-xs text-gray-500">
                           {bookingsT("quantity")}: {booking.quantity ?? 1}
                         </p>
