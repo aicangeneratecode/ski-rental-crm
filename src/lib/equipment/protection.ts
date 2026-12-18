@@ -1,3 +1,5 @@
+import { getBelgradeDate } from "@/lib/bookings/today";
+
 export const protectionCodes = [
   "protection-top",
   "protection-bottom",
@@ -21,6 +23,7 @@ export function freeProtection(
   start: string,
   end: string,
   editingId?: string,
+  today = getBelgradeDate(),
 ) {
   let peak = 0;
   const changes = new Map<number, number>();
@@ -33,11 +36,14 @@ export function freeProtection(
       !(r.status === "ISSUED" || r.status === "RESERVED")
     )
       continue;
-    const held = r.status === "ISSUED" && r.endDate < start;
-    if (!held && (r.endDate < start || r.startDate > end)) continue;
+    const issued = r.status === "ISSUED";
+    const from = issued && r.startDate > today ? today : r.startDate;
+    // Only an already overdue issue has no reliable return date.
+    const until = issued && r.endDate < today ? end : r.endDate;
+    if (until < start || from > end) continue;
     const qty = r.quantity ?? 1;
-    add(Date.parse(held || r.startDate < start ? start : r.startDate), qty);
-    add(Date.parse(held || r.endDate > end ? end : r.endDate) + 86400000, -qty);
+    add(Date.parse(from < start ? start : from), qty);
+    add(Date.parse(until > end ? end : until) + 86400000, -qty);
   }
   let current = 0;
   for (const day of [...changes.keys()].sort((a, b) => a - b)) {

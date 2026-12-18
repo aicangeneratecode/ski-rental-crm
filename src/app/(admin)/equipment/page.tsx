@@ -97,14 +97,10 @@ export default async function Page({
         const group = rows.filter((r) => r.tariff === code);
         const free = freeProtection(
           limit,
-          group.flatMap((r) =>
-            r.bookings.map((b) =>
-              b.status === "ISSUED" && b.startDate > today
-                ? { ...b, startDate: today }
-                : b,
-            ),
-          ),
+          group.flatMap((row) => row.bookings),
           today,
+          today,
+          undefined,
           today,
         );
         stock.push({

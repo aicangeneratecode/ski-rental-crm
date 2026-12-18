@@ -48,7 +48,7 @@ test("protection availability considers the busiest day, edits and unreturned ge
   assert.equal(freeProtection(4,[reserved,next],a,c),2);
   assert.equal(freeProtection(4,[reserved,{...next,startDate:b}],a,c),0);
   assert.equal(freeProtection(4,[reserved],b,c,"one"),4);
-  assert.equal(freeProtection(4,[{...reserved,status:"ISSUED"}],c,c),2);
+  assert.equal(freeProtection(4,[{...reserved,status:"ISSUED"}],c,c,undefined,c),2);
   assert.equal(freeProtection(4,[{...reserved,status:"RETURNED"}],a,b),4);
   assert.equal(isProtection("helmet"),false);
   assert.equal(isProtection("goggles"),false);
@@ -77,4 +77,17 @@ test("switching model and rate order preserves duplicate units and keeps the sou
     assert.equal(firstAvailableUnit(result.find(f=>f.name==="A")!,new Set(["c"]),()=>false)?.id,"b");
   }
   assert.deepEqual(rows.map(r=>r.code),["03","02","01"]);
+});
+
+test("issued knee pads due before a future booking count only when overdue", () => {
+  const rows = [
+    { status: "ISSUED", startDate: "2026-12-17", endDate: "2026-12-21", quantity: 1 },
+    { status: "RESERVED", startDate: "2026-12-18", endDate: "2026-12-26", quantity: 1 },
+    { status: "RESERVED", startDate: "2026-12-29", endDate: "2027-01-02", quantity: 2 },
+  ];
+  const available = (today: string) =>
+    freeProtection(4, rows, "2026-12-31", "2027-01-04", undefined, today);
+  assert.equal(available("2026-12-18"), 2);
+  assert.equal(available("2026-12-21"), 2);
+  assert.equal(available("2026-12-22"), 1);
 });

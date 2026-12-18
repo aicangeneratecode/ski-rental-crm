@@ -1,3 +1,5 @@
+import { getBelgradeDate } from "./today";
+import { freeProtection, isProtection } from "@/lib/equipment/protection";
 import { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/lib/db";
 
@@ -92,32 +94,11 @@ export async function createBookingRecord(
 
           const protectionItems = values.items.flatMap((item) => {
             const record = equipment.find((entry) => entry.id === item.equipmentId);
-            return record && ["protection-top", "protection-bottom", "kneepads"].includes(record.tariff)
+            return record && isProtection(record.tariff)
               ? [{ tariff: record.tariff, quantity: item.quantity ?? 1 }]
               : [];
           });
-          if (protectionItems.length) {
-            const tariffs = [...new Set(protectionItems.map((item) => item.tariff))];
-            const limits = await tx.tariffRate.findMany({ where: { code: { in: tariffs } }, select: { code: true, stockLimit: true } });
-            const limitByTariff = new Map(tariffs.map((code) => [code, limits.find((row) => row.code === code)?.stockLimit ?? 4]));
-            const reservations = await tx.bookingItem.findMany({
-              where: { equipment: { tariff: { in: tariffs } }, booking: { archivedAt: null, status: { in: ["RESERVED", "ISSUED"] }, OR: [{ startDate: { lte: endDate }, endDate: { gte: startDate } }, { status: "ISSUED", endDate: { lt: startDate } }] } },
-              select: { quantity: true, equipment: { select: { tariff: true } }, booking: { select: { startDate: true, endDate: true, status: true } } },
-            });
-            const requested = new Map<string, number>();
-            for (const item of protectionItems) requested.set(item.tariff, (requested.get(item.tariff) ?? 0) + item.quantity);
-            for (const [tariff, quantity] of requested) {
-              const limit = limitByTariff.get(tariff) ?? 4;
-              for (let day = startDate.getTime(); day <= endDate.getTime(); day += 86_400_000) {
-                const occupied = reservations.reduce((sum, reservation) => {
-                  const from = reservation.booking.startDate.getTime();
-                  const to = reservation.booking.endDate.getTime();
-                  return sum + (reservation.equipment.tariff === tariff && (reservation.booking.status === "ISSUED" && to < startDate.getTime() || from <= day && to >= day) ? reservation.quantity : 0);
-                }, 0);
-                if (occupied + quantity > limit) throw new BookingError("datesUnavailable");
-              }
-            }
-          }
+          await checkProtectionStock(tx, protectionItems, values, getBelgradeDate());
 
           const selectedItems = values.items.map((item) => {
             const record = equipment.find(
@@ -224,4 +205,60 @@ export async function createBookingRecord(
   }
 
   throw new BookingError("busy");
+}
+
+export async function checkProtectionStock(
+  tx: Prisma.TransactionClient,
+  items: { tariff: string; quantity: number }[],
+  { startDate, endDate }: Pick<CreateBookingInput, "startDate" | "endDate">,
+  today: string,
+  editingId?: string,
+) {
+  if (!items.length) return;
+  const requested = new Map<string, number>();
+  for (const { tariff, quantity } of items) {
+    requested.set(tariff, (requested.get(tariff) ?? 0) + quantity);
+  }
+  const tariffs = [...requested.keys()];
+  const limits = await tx.tariffRate.findMany({
+    where: { code: { in: tariffs } },
+    select: { code: true, stockLimit: true },
+  });
+  const reservations = await tx.bookingItem.findMany({
+    where: {
+      equipment: { tariff: { in: tariffs } },
+      booking: {
+        archivedAt: null,
+        OR: [
+          { status: "ISSUED" },
+          {
+            status: "RESERVED",
+            startDate: { lte: new Date(endDate) },
+            endDate: { gte: new Date(startDate) },
+          },
+        ],
+      },
+    },
+    select: {
+      quantity: true,
+      bookingId: true,
+      equipment: { select: { tariff: true } },
+      booking: { select: { startDate: true, endDate: true, status: true } },
+    },
+  });
+  for (const [tariff, quantity] of requested) {
+    const limit = limits.find((row) => row.code === tariff)?.stockLimit ?? 4;
+    const rows = reservations
+      .filter((row) => row.equipment.tariff === tariff)
+      .map(({ booking, bookingId, quantity }) => ({
+        bookingId,
+        quantity,
+        status: booking.status,
+        startDate: booking.startDate.toISOString().slice(0, 10),
+        endDate: booking.endDate.toISOString().slice(0, 10),
+      }));
+    if (quantity > freeProtection(limit, rows, startDate, endDate, editingId, today)) {
+      throw new BookingError("datesUnavailable");
+    }
+  }
 }

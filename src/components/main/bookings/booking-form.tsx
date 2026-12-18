@@ -182,10 +182,8 @@ export default function BookingForm({
     const rows=equipment.filter(e=>e.tariff===code);
     if(!rows.length)continue;
     const limit=rows[0].stockLimit??4;
-    const reservations = rows.flatMap(row=>row.reservations.map(r=>
-      r.status==="ISSUED" && r.startDate>today ? {...r,startDate:today} : r
-    ));
-    const free=freeProtection(limit,reservations,startDate,endDate,booking?.id);
+    const reservations = rows.flatMap((row) => row.reservations);
+    const free = freeProtection(limit, reservations, startDate, endDate, booking?.id, today);
     const requested=items.reduce((sum,i)=>sum+(rows.some(r=>r.id===i.equipmentId)?i.quantity??1:0),0);
     stock.set(code,{limit,free,requested});
   }
