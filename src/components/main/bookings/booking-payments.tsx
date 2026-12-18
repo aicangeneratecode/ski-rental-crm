@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
 import { formatBookingMoney } from "@/lib/bookings/types";
+import { correctPickupPayment } from "@/lib/payments/actions";
 import { readBookingPayments } from "@/lib/payments/read";
 import type { PaymentInput } from "@/lib/payments/schema";
 
@@ -25,6 +26,8 @@ export default function BookingPayments({ bookingId }: Props) {
   const [data, setData] = useState<Snapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [corrected, setCorrected] = useState(false);
   const [saved, setSaved] = useState(false);
   const [kind, setKind] = useState<PaymentInput["kind"] | null>(null);
 
@@ -62,6 +65,34 @@ export default function BookingPayments({ bookingId }: Props) {
     setRevision((value) => value + 1);
   }
 
+  async function correct(payment: Snapshot["payments"][number]) {
+    if (!data || !payment.correction || busy) return;
+    const { refundId } = payment.correction;
+    const message = t(refundId ? "confirmPair" : "confirmFailed", {
+      amount: formatBookingMoney(payment.amount),
+    });
+    if (!window.confirm(message)) return;
+    setBusy(true);
+    setSaved(false);
+    setCorrected(false);
+    try {
+      const result = await correctPickupPayment({
+        bookingId: data.id, version: data.version, paymentId: payment.id, refundId,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setCorrected(true);
+      refresh();
+      router.refresh();
+    } catch {
+      setError("network");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (error) {
     return (
       <section className="space-y-3">
@@ -89,9 +120,9 @@ export default function BookingPayments({ bookingId }: Props) {
 
   return (
     <section className="space-y-5">
-      {saved && (
+      {(saved || corrected) && (
         <p role="status" className="text-sm text-green-700 dark:text-green-400">
-          {t("saved")}
+          {t(corrected ? "corrected" : "saved")}
         </p>
       )}
 
@@ -130,9 +161,10 @@ export default function BookingPayments({ bookingId }: Props) {
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
-            disabled={data.balance <= 0 || data.status === "CANCELLED"}
+            disabled={busy || data.balance <= 0 || data.status === "CANCELLED"}
             onClick={() => {
               setSaved(false);
+              setCorrected(false);
               setKind("PAYMENT");
             }}
           >
@@ -142,16 +174,17 @@ export default function BookingPayments({ bookingId }: Props) {
           <Button
             type="button"
             variant="outline"
-            disabled={data.netPaid <= 0}
+            disabled={busy || data.netPaid <= 0}
             onClick={() => {
               setSaved(false);
+              setCorrected(false);
               setKind("REFUND");
             }}
           >
             {t("refund")}
           </Button>
 
-          <Button type="button" variant="ghost" onClick={refresh}>
+          <Button type="button" variant="ghost" disabled={busy} onClick={refresh}>
             {t("refresh")}
           </Button>
         </div>
@@ -171,7 +204,10 @@ export default function BookingPayments({ bookingId }: Props) {
             key={payment.id}
             className="rounded-xl border border-gray-200 p-4 dark:border-gray-700"
           >
-            <div className="flex flex-wrap justify-between gap-2">
+            {payment.voidedAt && (
+              <p className="mb-2 text-sm font-medium text-gray-500 dark:text-gray-400">{t("voidLabel")}</p>
+            )}
+            <div className={`flex flex-wrap justify-between gap-2 ${payment.voidedAt ? "line-through" : ""}`}>
               <p className="font-medium">
                 {t(`kinds.${payment.kind}`)}
               </p>
@@ -199,6 +235,17 @@ export default function BookingPayments({ bookingId }: Props) {
               <p className="mt-2 text-sm break-words whitespace-pre-wrap">
                 {payment.note}
               </p>
+            )}
+            {payment.correction && !kind && (
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-3"
+                disabled={busy}
+                onClick={() => correct(payment)}
+              >
+                {t(payment.correction.refundId ? "correctPair" : "failedPickup")}
+              </Button>
             )}
           </article>
         ))}

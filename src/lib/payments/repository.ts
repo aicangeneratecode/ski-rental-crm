@@ -38,7 +38,7 @@ export async function savePaymentRecord(data: PaymentInput, staffId: string): Pr
 
       const totals = await tx.payment.groupBy({
         by: ["kind"],
-        where: { bookingId: data.bookingId },
+        where: { bookingId: data.bookingId, voidedAt: null },
         _sum: { amount: true },
       });
       const netPaid = totals.reduce((sum, row) =>

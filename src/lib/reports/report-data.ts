@@ -134,7 +134,7 @@ export async function loadReportData(
         kind::text AS "kind", method::text AS "method",
         SUM(amount)::bigint AS "amount", COUNT(*)::bigint AS "count"
       FROM "Payment"
-      WHERE "createdAt" >= ((${from}::date::timestamp AT TIME ZONE 'Europe/Belgrade') AT TIME ZONE 'UTC')
+      WHERE "voidedAt" IS NULL AND "createdAt" >= ((${from}::date::timestamp AT TIME ZONE 'Europe/Belgrade') AT TIME ZONE 'UTC')
         AND "createdAt" < (((${to}::date + INTERVAL '1 day')::timestamp AT TIME ZONE 'Europe/Belgrade') AT TIME ZONE 'UTC')
       GROUP BY 1, 2, 3
       ORDER BY 1, 2, 3
@@ -142,7 +142,7 @@ export async function loadReportData(
       db.$queryRaw<DistinctQuery[]>`
       SELECT COUNT(DISTINCT "bookingId")::bigint AS "paidBookings"
       FROM "Payment"
-      WHERE "createdAt" >= ((${from}::date::timestamp AT TIME ZONE 'Europe/Belgrade') AT TIME ZONE 'UTC')
+      WHERE "voidedAt" IS NULL AND "createdAt" >= ((${from}::date::timestamp AT TIME ZONE 'Europe/Belgrade') AT TIME ZONE 'UTC')
         AND "createdAt" < (((${to}::date + INTERVAL '1 day')::timestamp AT TIME ZONE 'Europe/Belgrade') AT TIME ZONE 'UTC')
         AND kind = 'PAYMENT'
     `,

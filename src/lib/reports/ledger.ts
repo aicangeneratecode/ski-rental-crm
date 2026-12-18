@@ -71,7 +71,7 @@ export async function loadLedgerPage(period: ReportPeriod, filter: LedgerFilters
     INNER JOIN "Booking" b ON b.id=p."bookingId"
     INNER JOIN "Customer" c ON c.id=b."customerId"
     INNER JOIN "user" u ON u.id=p."createdById"
-    WHERE p."createdAt" >= ((${from}::date::timestamp AT TIME ZONE 'Europe/Belgrade') AT TIME ZONE 'UTC')
+    WHERE p."voidedAt" IS NULL AND p."createdAt" >= ((${from}::date::timestamp AT TIME ZONE 'Europe/Belgrade') AT TIME ZONE 'UTC')
       AND p."createdAt" < (((${to}::date + INTERVAL '1 day')::timestamp AT TIME ZONE 'Europe/Belgrade') AT TIME ZONE 'UTC')
       ${conditionKind}
       ${conditionMethod}

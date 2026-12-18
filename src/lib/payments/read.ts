@@ -1,5 +1,6 @@
 "use server";
 
+import { correctionFor } from "./correction";
 import { z } from "zod";
 
 import { getDb } from "@/lib/db";
@@ -29,6 +30,7 @@ export async function readBookingPayments(bookingId: string) {
           select: {
             id: true,
             requestId: true,
+            voidedAt: true,
             kind: true,
             method: true,
             amount: true,
@@ -46,13 +48,17 @@ export async function readBookingPayments(bookingId: string) {
       return { ok: false, error: "notFound" } as const;
     }
 
-    const received = booking.payments.reduce(
+    const active = booking.payments.filter((item) => !item.voidedAt);
+    const corrections = new Map(active.map((item, index) => [
+      item.id, correctionFor(active, index),
+    ] as const));
+    const received = active.reduce(
       (sum, item) =>
         sum + (item.kind === "PAYMENT" ? item.amount : 0),
       0,
     );
 
-    const refunded = booking.payments.reduce(
+    const refunded = active.reduce(
       (sum, item) =>
         sum + (item.kind === "REFUND" ? item.amount : 0),
       0,
@@ -73,6 +79,8 @@ export async function readBookingPayments(bookingId: string) {
         balance: Math.max(0, booking.total - netPaid),
         payments: booking.payments.map((item) => ({
           ...item,
+          voidedAt: item.voidedAt?.toISOString(),
+          correction: corrections.get(item.id),
           createdAt: item.createdAt.toISOString(),
           employee: item.createdBy.name,
           createdBy: undefined,

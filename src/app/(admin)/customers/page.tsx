@@ -37,7 +37,7 @@ async function loadCustomers(): Promise<CustomerListRow[]> {
           endDate: true,
           status: true,
           total: true,
-          payments: {
+          payments: { where: { voidedAt: null },
             select: { kind: true, amount: true },
           },
         },

@@ -50,7 +50,7 @@ async function loadRows(shiftDate: string, tomorrow: boolean): Promise<(BookingR
       subtotal: true,
       discountAmount: true,
       total: true,
-      payments: { select: { amount: true, kind: true } },
+      payments: { where: { voidedAt: null }, select: { amount: true, kind: true } },
       notes: true,
       customer: {
         select: {

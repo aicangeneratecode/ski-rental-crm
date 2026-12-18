@@ -201,6 +201,9 @@ enum PaymentMethod {
 }
 
 model Payment {
+  voidedAt DateTime?
+  voidedById String?
+
   id String @id @default(uuid()) @db.Uuid
 
   bookingId String  @db.Uuid

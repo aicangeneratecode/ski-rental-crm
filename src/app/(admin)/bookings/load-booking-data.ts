@@ -71,7 +71,7 @@ export async function loadBookingData(id?: string) {
         discountAmount: true,
         total: true,
         notes: true,
-        payments: {
+        payments: { where: { voidedAt: null },
           select: {
             kind: true,
             amount: true,

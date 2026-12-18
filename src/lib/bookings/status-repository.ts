@@ -194,7 +194,7 @@ export async function changeBookingStatusRecord(
           if (action === "issue" || action === "return") {
             if (action === "issue") {
               const payments = await tx.payment.findMany({
-                where: { bookingId: id },
+                where: { bookingId: id, voidedAt: null },
                 select: { kind: true, amount: true },
               });
               const netPaid = payments.reduce(

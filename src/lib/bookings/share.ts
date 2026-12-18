@@ -36,7 +36,7 @@ export async function getBookingCard(id: string) {
         discountDays: true,
         travelDay: true,
         total: true,
-        payments: { select: { amount: true, kind: true } },
+        payments: { where: { voidedAt: null }, select: { amount: true, kind: true } },
         items: {
           orderBy: { equipmentCode: "asc" },
           select: {

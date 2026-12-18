@@ -11,7 +11,7 @@ export async function loadDebt(period?: ReportPeriod) {
   const [row] = await getDb().$queryRaw<{ amount: bigint }[]>`
  SELECT COALESCE(SUM(GREATEST(0,b.total-COALESCE(p.paid,0))),0)::bigint AS amount FROM "Booking" b
  LEFT JOIN (SELECT "bookingId", SUM(CASE WHEN kind='PAYMENT' THEN amount ELSE -amount END) AS paid
- FROM "Payment" GROUP BY "bookingId") p ON p."bookingId"=b.id
+ FROM "Payment" WHERE "voidedAt" IS NULL GROUP BY "bookingId") p ON p."bookingId"=b.id
  WHERE b.status IN ('ISSUED','RETURNED') ${dates}`;
   return Number(row.amount);
 }
@@ -57,7 +57,7 @@ export async function loadOverview(today: string) {
  SELECT (("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Belgrade')::date::text AS day,
  SUM(net)::bigint AS net,SUM(count)::bigint AS bookings FROM (
  SELECT "createdAt", CASE WHEN kind='PAYMENT' THEN amount ELSE -amount END AS net, 0 AS count
- FROM "Payment",bounds WHERE "createdAt">=first AND "createdAt"<last
+ FROM "Payment",bounds WHERE "voidedAt" IS NULL AND "createdAt">=first AND "createdAt"<last
  UNION ALL
  SELECT "createdAt", 0, 1 FROM "Booking",bounds WHERE "createdAt">=first AND "createdAt"<last
  ) entries GROUP BY 1`,

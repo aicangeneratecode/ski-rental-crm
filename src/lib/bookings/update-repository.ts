@@ -256,7 +256,7 @@ export async function updateBookingRecord(
 
           const totals = await tx.payment.groupBy({
             by: ["kind"],
-            where: { bookingId: id },
+            where: { bookingId: id, voidedAt: null },
             _sum: { amount: true },
           });
           const netPaid = totals.reduce(
