@@ -72,6 +72,7 @@ export async function updateBookingRecord(
               startDate: true,
               endDate: true,
               travelDay: true,
+              discountDays: true,
               discountPercent: true,
               discountAmount: true,
               subtotal: true,
@@ -308,6 +309,7 @@ export async function updateBookingRecord(
             priceNew: pricing.total,
             notesChanged: booking.notes !== values.notes,
             discountChanged:
+              booking.discountDays !== (values.discountDays ?? 0) ||
               booking.discountPercent !== values.discountPercent ||
               booking.discountAmount !== pricing.discountAmount,
           });

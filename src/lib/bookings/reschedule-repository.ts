@@ -1,3 +1,4 @@
+import { fixedDiscountFor } from "./pricing";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { BookingError } from "./repository";
@@ -54,6 +55,8 @@ export async function rescheduleBookingRecord(
       startDate: true,
       endDate: true,
       travelDay: true,
+      paidDays: true,
+      subtotal: true,
       discountDays: true,
       discountPercent: true,
       discountAmount: true,
@@ -77,7 +80,7 @@ export async function rescheduleBookingRecord(
     travelDay: old.travelDay,
     discountPercent: old.discountPercent,
     discountDays: old.discountDays,
-    discountFixed: !old.discountDays && old.discountPercent === 0 ? old.discountAmount : 0,
+    discountFixed: fixedDiscountFor(old),
     notes: old.notes,
     items: old.items.map((item) => ({
       equipmentId: item.equipmentId,

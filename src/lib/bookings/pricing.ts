@@ -13,7 +13,6 @@ export type RentalPricingInput = {
   travelDay: boolean;
   /** Manual discount: integer percentage from 0 to 100. */
   discountPercent: number;
-  /** Alternative manual discount in whole RSD. May not be combined with percent. */
   discountDays?: number;
   discountFixed?: number;
   items: RentalItem[];
@@ -48,7 +47,7 @@ export function calculateRental(input: RentalPricingInput) {
   if (calendarDays > 366) throw new Error("RENTAL_TOO_LONG");
 
   const discountDays = input.discountDays ?? 0;
-  if (!Number.isInteger(discountDays) || discountDays < 0 || discountDays > paidDays || (discountDays > 0 && (input.discountPercent > 0 || (input.discountFixed ?? 0) > 0))) throw new Error("INVALID_DISCOUNT_DAYS");
+  if (!Number.isInteger(discountDays) || discountDays < 0 || discountDays > paidDays) throw new Error("INVALID_DISCOUNT_DAYS");
   const discountFixed = input.discountFixed ?? 0;
   if (
     !Number.isSafeInteger(input.discountPercent) ||
@@ -56,8 +55,7 @@ export function calculateRental(input: RentalPricingInput) {
     input.discountPercent > 100 ||
     !Number.isSafeInteger(discountFixed) ||
     discountFixed < 0 ||
-    discountFixed > 2_147_483_647 ||
-    (discountFixed > 0 && input.discountPercent > 0)
+    discountFixed > 2_147_483_647
   ) {
     throw new Error("INVALID_DISCOUNT");
   }
@@ -105,17 +103,16 @@ export function calculateRental(input: RentalPricingInput) {
   ) {
     throw new Error("AMOUNT_TOO_LARGE");
   }
-  if (discountFixed > subtotal) throw new Error("DISCOUNT_EXCEEDS_SUBTOTAL");
-
   const discountAmount =
-    discountDays > 0 ? (subtotal / paidDays) * discountDays : discountFixed > 0
-      ? discountFixed
-      : Math.round((subtotal * input.discountPercent) / 100);
+    variableDiscount(subtotal, paidDays, discountDays, input.discountPercent) +
+    discountFixed;
+  if (discountAmount > subtotal) throw new Error("DISCOUNT_EXCEEDS_SUBTOTAL");
   const total = subtotal - discountAmount;
 
   return {
     calendarDays,
     paidDays: paidDays - discountDays,
+    discountDays,
     travelDay: input.travelDay,
     discountPercent: input.discountPercent,
     discountFixed,
@@ -126,4 +123,23 @@ export function calculateRental(input: RentalPricingInput) {
     discountAmount,
     total,
   };
+}
+
+function variableDiscount(subtotal: number, days: number, freeDays: number, percent: number) {
+  const dayDiscount = freeDays ? (subtotal / days) * freeDays : 0;
+  return dayDiscount + Math.round(((subtotal - dayDiscount) * percent) / 100);
+}
+
+// Stored paidDays excludes free days, while subtotal includes them.
+export function fixedDiscountFor(booking: {
+  subtotal: number;
+  paidDays: number;
+  discountDays?: number;
+  discountPercent: number;
+  discountAmount: number;
+}) {
+  const free = booking.discountDays ?? 0;
+  return booking.discountAmount - variableDiscount(
+    booking.subtotal, booking.paidDays + free, free, booking.discountPercent,
+  );
 }

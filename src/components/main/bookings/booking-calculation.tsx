@@ -1,5 +1,6 @@
 "use client";
 
+import { fixedDiscountFor } from "@/lib/bookings/pricing";
 import EquipmentAvailabilityLink from "./equipment-availability-link";
 import { useTranslations } from "next-intl";
 import { formatBookingMoney, type BookingRow } from "@/lib/bookings/types";
@@ -116,7 +117,7 @@ export default function BookingCalculation({
         </div>
         <div className="flex justify-between gap-4">
           <dt>
-            {booking.discountPercent > 0
+            {booking.discountPercent > 0 && !booking.discountDays && !fixedDiscountFor(booking)
               ? t("discount", { percent: booking.discountPercent })
               : t("fixedDiscount")}
           </dt>

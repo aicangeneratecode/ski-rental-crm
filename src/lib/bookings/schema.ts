@@ -24,13 +24,6 @@ export const createBookingSchema = z
       .max(100),
   })
   .superRefine((values, context) => {
-    if (values.discountFixed > 0 && values.discountPercent > 0) {
-      context.addIssue({
-        code: "custom",
-        message: "DISCOUNT_MODE_CONFLICT",
-        path: ["discountFixed"],
-      });
-    }
     try {
       // Проверяем даты и повторяющиеся экземпляры, цены из базы при сохранении.
       // Настоящие цены получим из базы при сохранении.

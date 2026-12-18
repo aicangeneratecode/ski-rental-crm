@@ -29,7 +29,7 @@ import type { RentalRow } from "./booking-list-utils";
 import BookingEquipmentPicker from "./booking-equipment-picker";
 import BookingInlineCustomer from "./booking-inline-customer";
 import BookingCustomerPicker from "./booking-customer-picker";
-import { calculateRental } from "@/lib/bookings/pricing";
+import { calculateRental, fixedDiscountFor } from "@/lib/bookings/pricing";
 import {
   createBookingSchema,
   type BookingErrorCode,
@@ -74,11 +74,6 @@ export default function BookingForm({
       customers.find((c) => c.id === initialCustomerId)?.name ??
       "",
   );
-  const [discountMode, setDiscountMode] = useState<"percent" | "fixed" | "days">(
-    booking?.discountDays ? "days" : booking && booking.discountPercent === 0 && booking.discountAmount > 0
-      ? "fixed"
-      : "percent",
-  );
   const issued = booking?.status === "ISSUED";
   const extending = Boolean(booking && editMode === "extend");
   const [expanded, setExpanded] = useState(false);
@@ -101,8 +96,7 @@ export default function BookingForm({
       travelDay: booking?.travelDay ?? false,
       discountPercent: booking?.discountPercent ?? 0,
       discountDays: booking?.discountDays ?? 0,
-      discountFixed:
-        booking && !booking.discountDays && booking.discountPercent === 0 ? booking.discountAmount : 0,
+      discountFixed: booking ? fixedDiscountFor(booking) : 0,
       notes: booking?.notes ?? "",
       items:
         booking?.items
@@ -490,86 +484,46 @@ export default function BookingForm({
                 <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
                   {t("discount")}
                 </h3>
-                <div
-                  role="group"
-                  aria-label={t("discountType")}
-                  className="inline-flex flex-wrap gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800"
-                >
-                  {(["percent", "fixed", "days"] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      aria-pressed={discountMode === mode}
-                      onClick={() => {
-                        if (mode === discountMode) return;
-                        setValue("discountDays", 0, { shouldDirty: true, shouldValidate: true });
-                        setDiscountMode(mode);
-                        setValue("discountPercent", 0, {
-                          shouldDirty: true,
-                          shouldValidate: true,
-                        });
-                        setValue("discountFixed", 0, {
-                          shouldDirty: true,
-                          shouldValidate: true,
-                        });
-                      }}
-                      className={`rounded-lg px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-brand-500 ${discountMode === mode ? "bg-white text-brand-700 shadow-theme-xs dark:bg-gray-700 dark:text-brand-400" : "text-gray-500 dark:text-gray-300"}`}
-                    >
-                      {t(`discountModes.${mode}`)}
-                    </button>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {([
+                    ["discountDays", "discountDaysLabel", Math.max(0, calendarDays - Number(travelDay))],
+                    ["discountPercent", "discountPercentLabel", 100],
+                    ["discountFixed", "discountFixedLabel", 2147483647],
+                  ] as const).map(([name, label, max]) => (
+                    <Field key={name} controlId={name}>
+                      <FieldLabel>{t(label)}</FieldLabel>
+                      <Input
+                        id={name}
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={max}
+                        step={1}
+                        placeholder="0"
+                        {...register(name, { setValueAs: (value) => Number(value) })}
+                        aria-invalid={!!errors[name]}
+                      />
+                    </Field>
                   ))}
                 </div>
-                <Field controlId="booking-discount-value">
-                  <FieldLabel>
-                    {discountMode === "percent"
-                      ? t("discountPercentLabel")
-                      : discountMode === "days" ? t("discountDaysLabel") : t("discountFixedLabel")}
-                  </FieldLabel>
-                  {discountMode === "days" ? (
-                    <Input id="booking-discount-value" type="number" min={0} max={Math.max(0,calendarDays - Number(travelDay))} step={1} {...register("discountDays", {valueAsNumber:true})} />
-                  ) : discountMode === "percent" ? (
-                    <Input
-                      id="booking-discount-value"
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="1"
-                      {...register("discountPercent", { valueAsNumber: true })}
-                      aria-invalid={!!errors.discountPercent}
-                    />
-                  ) : (
-                    <Input
-                      id="booking-discount-value"
-                      type="number"
-                      min="0"
-                      max="2147483647"
-                      step="1"
-                      {...register("discountFixed", { valueAsNumber: true })}
-                      aria-invalid={!!errors.discountFixed}
-                    />
-                  )}
-                  {(errors.discountPercent || errors.discountFixed) && (
-                    <p
-                      role="alert"
-                      className="mt-1 text-xs text-red-600 dark:text-red-400"
-                    >
-                      {t("discountInvalid")}
-                    </p>
-                  )}
-                </Field>
+                {(errors.discountDays || errors.discountPercent || errors.discountFixed) && (
+                  <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+                    {t("discountInvalid")}
+                  </p>
+                )}
                 {pricing && (
                   <p className="text-sm font-semibold text-brand-700 dark:text-brand-400">
                     {t("discountAmount")}: −
                     {formatBookingMoney(pricing.discountAmount)}
                   </p>
                 )}
-                {!pricing && discountMode === "fixed" && discountFixed > 0 && (
+                {!pricing && discountFixed > 0 && (
                   <p className="text-xs text-amber-700 dark:text-amber-400">
                     {t("discountMaxHint")}
                   </p>
                 )}
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {discountMode === "days" ? t("discountDaysHint", {max: Math.max(0, calendarDays - Number(travelDay))}) : t("discountHint")}
+                  {t("discountHint")}
                 </p>
               </section>
 

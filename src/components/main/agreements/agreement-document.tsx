@@ -1,3 +1,4 @@
+import { fixedDiscountFor } from "@/lib/bookings/pricing";
 import clauses from "@/lib/agreements/template.json";
 import {
   agreementDate,
@@ -15,7 +16,7 @@ const money = (value: number) =>
   new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 }).format(value);
 
 export default function AgreementDocument({ booking, fields }: Props) {
-  const discountLabel = booking.discountPercent
+  const discountLabel = booking.discountPercent && !booking.discountDays && !fixedDiscountFor(booking)
     ? `${booking.discountPercent}%`
     : booking.discountAmount > 0
       ? `${money(booking.discountAmount)} RSD`

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { calculateRental, type RentalPricingInput } from "./pricing";
+import { calculateRental, fixedDiscountFor, type RentalPricingInput } from "./pricing";
 
 function booking(
   changes: Partial<RentalPricingInput> = {},
@@ -89,7 +89,7 @@ test("fully discounted rentals may have zero total", () => {
   assert.equal(calculateRental(booking({ discountFixed: 6000 })).total, 0);
 });
 
-test("rejects out-of-range discount, a fixed discount above subtotal and mixed modes", () => {
+test("rejects out-of-range discount, a fixed discount above subtotal", () => {
   for (const discountPercent of [-1, 101, 1.5, Number.NaN]) {
     assert.throws(
       () => calculateRental(booking({ discountPercent })),
@@ -102,10 +102,6 @@ test("rejects out-of-range discount, a fixed discount above subtotal and mixed m
       /INVALID_DISCOUNT/,
     );
   }
-  assert.throws(
-    () => calculateRental(booking({ discountPercent: 5, discountFixed: 100 })),
-    /INVALID_DISCOUNT/,
-  );
   assert.throws(
     () => calculateRental(booking({ discountFixed: 6001 })),
     /DISCOUNT_EXCEEDS_SUBTOTAL/,
@@ -262,5 +258,16 @@ test("free discount days stack with travel day and can cover the remaining renta
   assert.equal(price.total, 2000);
   assert.equal(calculateRental({...base, discountDays: 2}).total, 0);
   assert.throws(() => calculateRental({...base, discountDays: 3}));
-  assert.throws(() => calculateRental({...base, discountFixed: 1}));
+  assert.equal(calculateRental({...base, discountFixed: 1}).total, 1999);
+});
+
+test("stack free days, percent and RSD and recover the fixed amount on edit", () => {
+  const discounts = { discountPercent: 5, discountFixed: 100 };
+  const price = calculateRental(booking(discounts));
+  assert.equal(price.total, 5600);
+  assert.equal(fixedDiscountFor(price), 100);
+  const combined = calculateRental(booking({...discounts, travelDay: true, discountDays: 1}));
+  assert.equal(combined.total, 1800);
+  assert.equal(fixedDiscountFor(combined), 100);
+  assert.throws(() => calculateRental(booking({...discounts, discountFixed: 5701})), /DISCOUNT_EXCEEDS_SUBTOTAL/);
 });
