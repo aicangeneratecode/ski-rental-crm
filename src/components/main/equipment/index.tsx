@@ -1,4 +1,5 @@
 "use client";
+import ExcelButton from "@/components/main/excel-button";
 import {Link} from "@/i18n/navigation";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -24,6 +25,7 @@ export default function EquipmentCatalog({
   initialSelectedId,
   tariffRates,
 }: EquipmentCatalogProps) {
+  const excel = useTranslations("excel");
   const d=useTranslations("dashboard");
   const t = useTranslations("inventory");
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId && rows.some(r=>r.id===initialSelectedId)?initialSelectedId:null);
@@ -66,16 +68,30 @@ const selectedItem = rows.find((row) => row.id === selectedId);
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1>{t("title")}</h1>
-        <Button
-          disabled={readOnly}
-          onClick={() => {
-            setSaved(false);
-            setEditing("new");
-          }}
-        >
-          <PlusIcon />
-          {t("add")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExcelButton filename="equipment" disabled={!ordered.length} sheets={() => [{
+            title: excel("equipment"),
+            headers: excel.raw("equipmentCols"),
+            rows: ordered.map(row => {
+              const group = getTariff(row.tariff)?.category;
+              return [
+                row.code, row.name, row.size, group ? t(`categories.${group}`) : "",
+                t(`tariffs.${row.tariff}`), row.dailyRate, t(`statuses.${row.status}`),
+                row.bookings.length, row.notes,
+              ];
+            }),
+          }]} />
+          <Button
+            disabled={readOnly}
+            onClick={() => {
+              setSaved(false);
+              setEditing("new");
+            }}
+          >
+            <PlusIcon />
+            {t("add")}
+          </Button>
+        </div>
       </div>
       {readOnly && (
         <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">

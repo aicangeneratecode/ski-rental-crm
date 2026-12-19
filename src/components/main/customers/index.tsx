@@ -1,4 +1,5 @@
 "use client";
+import ExcelButton from "@/components/main/excel-button";
 
 import { useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
@@ -38,6 +39,7 @@ export default function Customers({ rows,initialId,initialDebt }: CustomersProps
   const [merging, setMerging] = useState<CustomerListRow | null>(null);
   const [saved, setSaved] = useState(false);
   const [refreshing, startTransition] = useTransition();
+  const excel = useTranslations("excel");
   const d=useTranslations("dashboard");
   const [dueOnly,setDueOnly]=useState(initialDebt);
   const [more,setMore]=useState(false);
@@ -82,6 +84,15 @@ export default function Customers({ rows,initialId,initialDebt }: CustomersProps
           <p className="hidden sm:block mt-2 text-sm text-gray-500 dark:text-gray-400">{w("subtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <ExcelButton filename="customers" disabled={refreshing || !visible.length} sheets={() => [{
+            title: excel("customers"),
+            headers: excel.raw("customersCols"),
+            rows: visible.map(row => [
+              row.name, row.phone, row.email,
+              new Date(row.createdAt).toLocaleDateString("ru-RU", { timeZone: "Europe/Belgrade" }),
+              row.rentalCount, row.activeCount, row.completedCount, row.balance, row.dueBalance, row.notes,
+            ]),
+          }]} />
           <Button type="button" size="sm" variant="outline" disabled={refreshing} onClick={refresh}>
             {w(refreshing ? "refreshing" : "refresh")}
           </Button>

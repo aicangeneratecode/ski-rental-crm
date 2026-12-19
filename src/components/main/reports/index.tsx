@@ -1,4 +1,5 @@
 "use client";
+import ExcelButton from "@/components/main/excel-button";
 
 import Trend from "@/components/common/trend";
 import { useMemo, useState, useTransition } from "react";
@@ -43,6 +44,7 @@ const metric="topride-kpi rounded-2xl border bg-white p-4 dark:bg-surface";
 const panel="topride-surface rounded-2xl border p-4 sm:p-5";
 
 export default function ReportsDashboard({data,today,debt}:{data:ReportData;today:string;debt:number|null}) {
+  const excel = useTranslations("excel");
   const d=useTranslations("dashboard");
   const t=useTranslations("reports");
   const inventory=useTranslations("inventory");
@@ -85,6 +87,29 @@ export default function ReportsDashboard({data,today,debt}:{data:ReportData;toda
       <div className="flex flex-wrap items-center gap-2">
         <Link href={`/reports/ledger?from=${data.period.from}&to=${data.period.to}`}
           className="inline-flex min-h-10 items-center justify-center rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-800 hover:border-brand-300 hover:text-brand-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100">{t("ledgerLink")}</Link>
+        <ExcelButton filename={`report-${data.period.from}-${data.period.to}`} disabled={pending}
+          sheets={() => {
+            const values = [
+              data.period.from, data.period.to, data.received, data.refunded, data.net,
+              data.transactions, data.paidBookings, data.averagePaidBooking, debt ?? d("unavailableDebt"),
+              data.bookingCount, data.inventoryUnits, data.occupiedUnitDays, data.capacityUnitDays, data.utilizationPercent,
+            ];
+            const metrics: string[] = excel.raw("metrics");
+            const money: string[] = excel.raw("money");
+            return [
+              { title: excel("summary"), headers: excel.raw("summaryCols"),
+                rows: metrics.map((label, index) => [label, values[index]]) },
+              { title: excel("days"), headers: [excel("date"), ...money],
+                rows: data.days.map(row => [row.day, row.received, row.refunded, row.net]) },
+              { title: excel("methods"), headers: [excel("method"), ...money],
+                rows: data.methods.map(row => [payments(`methods.${row.method}`), row.received, row.refunded, row.net]) },
+              { title: excel("rates"), headers: excel.raw("ratesCols"),
+                rows: data.categories.map(row => [rate(row.tariff), row.rentals, row.units, row.unitDays, row.capacityDays, row.utilization]) },
+              { title: excel("popular"), headers: excel.raw("popularCols"),
+                rows: data.popular.map(row => [row.code, row.name, row.size, rate(row.tariff), row.bookings, row.unitDays]) },
+            ];
+          }}
+        />
       <a href={`/reports/export?from=${data.period.from}&to=${data.period.to}`}
         className="inline-flex min-h-10 items-center justify-center rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-800 hover:border-brand-300 hover:text-brand-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100">
         {t("exportCsv")}
