@@ -41,6 +41,7 @@ async function loadData(): Promise<{
         discountAmount: true,
         total: true,
         notes: true,
+        photo: { select: { id: true } },
         items: {
           orderBy: { equipmentCode: "asc" },
           select: {
@@ -113,6 +114,7 @@ async function loadData(): Promise<{
     discountAmount: booking.discountAmount,
     total: booking.total,
     notes: booking.notes,
+    photo: booking.photo,
     items: booking.items.map((item) => ({
       id: item.id,
       code: item.equipmentCode,

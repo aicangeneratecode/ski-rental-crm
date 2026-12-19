@@ -52,6 +52,7 @@ async function loadRows(shiftDate: string, tomorrow: boolean): Promise<(BookingR
       total: true,
       payments: { where: { voidedAt: null }, select: { amount: true, kind: true } },
       notes: true,
+      photo: { select: { id: true } },
       customer: {
         select: {
           name: true,
@@ -92,6 +93,7 @@ async function loadRows(shiftDate: string, tomorrow: boolean): Promise<(BookingR
     total: booking.total,
     netPaid: booking.payments.reduce((sum, p) => sum + (p.kind === "PAYMENT" ? p.amount : -p.amount), 0),
     notes: booking.notes,
+    photo: booking.photo,
     items: booking.items.map((item) => ({
       id: item.id,
       code: item.equipmentCode,

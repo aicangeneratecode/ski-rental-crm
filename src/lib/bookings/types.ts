@@ -36,6 +36,7 @@ export type BookingRow = {
   paidDays: number;
   total: number;
   notes: string;
+  photo?: { id: string } | null;
   travelDay: boolean;
   discountPercent: number;
   subtotal: number;

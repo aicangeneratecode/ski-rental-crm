@@ -11,6 +11,7 @@ export const createBookingSchema = z
     discountPercent: z.number().int().min(0).max(100),
     discountDays: z.number().int().min(0).max(366).optional(),
     discountFixed: z.number().int().min(0).max(2_147_483_647),
+    photo: z.string().max(560000).startsWith("/9j/").base64().nullable().optional(),
     notes: z.string().trim().max(2000),
     items: z
       .array(

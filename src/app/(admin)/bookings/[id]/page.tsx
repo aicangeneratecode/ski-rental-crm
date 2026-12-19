@@ -32,6 +32,7 @@ export default async function BookingPage({
     where: { id },
     omit: { createdAt: true, updatedAt: true },
     include: {
+      photo: { select: { id: true } },
       payments: { where: { voidedAt: null }, select: { kind: true, amount: true } },
       customer: { select: { name: true, phone: true } },
       items: {

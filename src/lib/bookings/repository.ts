@@ -158,6 +158,9 @@ export async function createBookingRecord(
               discountAmount: pricing.discountAmount,
               total: pricing.total,
               notes: values.notes,
+              photo: values.photo
+                ? { create: { jpeg: Buffer.from(values.photo, "base64") } }
+                : undefined,
               items: {
                 create: selectedItems.map((item, index) => ({
                   equipmentId: item.equipmentId,

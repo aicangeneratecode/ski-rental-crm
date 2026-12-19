@@ -71,6 +71,7 @@ export async function loadBookingData(id?: string) {
         discountAmount: true,
         total: true,
         notes: true,
+        photo: { select: { id: true } },
         payments: { where: { voidedAt: null },
           select: {
             kind: true,
@@ -141,6 +142,7 @@ export async function loadBookingData(id?: string) {
       discountAmount: booking.discountAmount,
       total: booking.total,
       notes: booking.notes,
+      photo: booking.photo,
       netPaid: booking.payments.reduce(
         (sum, payment) =>
           sum + (payment.kind === "PAYMENT" ? payment.amount : -payment.amount),

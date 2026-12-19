@@ -1,5 +1,6 @@
 "use client";
 
+import { BookingPhotoInput } from "./booking-photo";
 import EquipmentAvailabilityLink from "./equipment-availability-link";
 import {freeProtection,protectionCodes} from "@/lib/equipment/protection";
 import EditBookingCustomer from "./edit-booking-customer";
@@ -76,6 +77,7 @@ export default function BookingForm({
   );
   const issued = booking?.status === "ISSUED";
   const extending = Boolean(booking && editMode === "extend");
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [addingCustomer, setAddingCustomer] = useState(false);
   const [addedCustomers, setAddedCustomers] = useState<BookingCustomer[]>([]);
@@ -234,7 +236,9 @@ export default function BookingForm({
     setError(null);
   }
 
+  const photoValue = useWatch({ control, name: "photo" });
   const submit = handleSubmit(async (values) => {
+    if (photoBusy) return;
     setError(null);
 
     try {
@@ -529,6 +533,13 @@ export default function BookingForm({
                 <FieldLabel>{t("notes")}</FieldLabel>
                 <Textarea {...register("notes")} maxLength={2000} />
               </Field>
+              <BookingPhotoInput
+                photo={booking?.photo}
+                value={photoValue}
+                busy={photoBusy}
+                setBusy={setPhotoBusy}
+                onChange={value => setValue("photo", value, { shouldDirty: true })}
+              />
             </fieldset>
 
             <section
@@ -708,7 +719,7 @@ export default function BookingForm({
             <Button
               type="submit"
               disabled={
-                isSubmitting ||
+                photoBusy || isSubmitting ||
                 !pricing ||
                 selectedUnavailable ||
                 Boolean(booking && pricing.total < booking.netPaid)

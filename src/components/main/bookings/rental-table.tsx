@@ -1,3 +1,4 @@
+import { BookingPhoto } from "./booking-photo";
 import BookingArchiveActions from "./archive-booking-button";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -65,6 +66,8 @@ export default function RentalTable({
             return (
               <tr key={row.id} className="border-t border-divider">
                 <td>
+                  <div className="flex items-center gap-2">
+                  <BookingPhoto compact photo={row.photo} />
                   <button
                     type="button"
                     onClick={() => onOpen(row.id)}
@@ -77,6 +80,7 @@ export default function RentalTable({
                       {row.customerPhone} · #{row.id.slice(0, 8)}
                     </span>
                   </button>
+                  </div>
                 </td>
                 <td>
                   <span className="block">

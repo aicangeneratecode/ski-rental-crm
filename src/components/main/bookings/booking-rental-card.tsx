@@ -1,5 +1,6 @@
 "use client";
 
+import { BookingPhoto } from "./booking-photo";
 import BookingArchiveActions from "./archive-booking-button";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -123,9 +124,9 @@ export default function BookingRentalCard({
           className={`min-w-0 border-b border-gray-100 lg:border-e lg:border-b-0 dark:border-gray-800 ${compact ? "p-3" : "p-4"}`}
         >
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-xs font-bold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+            {row.photo ? <BookingPhoto compact photo={row.photo} /> : <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-xs font-bold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
               {initials(row.customerName)}
-            </div>
+            </div>}
             <div className="min-w-0">
               <p
                 className="truncate text-sm font-bold text-gray-900 dark:text-gray-100"

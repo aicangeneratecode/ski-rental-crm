@@ -1,5 +1,6 @@
 "use client";
 
+import { BookingPhoto } from "./booking-photo";
 import BookingArchiveActions from "./archive-booking-button";
 import { CalendarIcon } from "@/icons";
 import EditBookingCustomer from "./edit-booking-customer";
@@ -103,6 +104,7 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
               </div>
 
               {actions}
+              <BookingPhoto photo={booking.photo} />
               <BookingCalculation booking={booking} />
 
               <section>
@@ -206,6 +208,7 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
           <p className="text-sm">{t("paidDays", {count:booking.paidDays})}</p>
           {actions}
           <BookingArchiveActions booking={booking} fullPage />
+          <BookingPhoto photo={booking.photo} />
           {booking.notes && <p className="whitespace-pre-wrap break-words border-t pt-3 text-sm">{booking.notes}</p>}
           {booking.status !== "CANCELLED" && <Link href={`/agreements/${booking.id}`} target="_blank" rel="noopener noreferrer" className={buttonVariants({variant:"outline"})}>{agreementT("button")}</Link>}
         </aside>

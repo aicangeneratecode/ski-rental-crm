@@ -133,7 +133,15 @@ enum BookingStatus {
   CANCELLED
 }
 
+model BookingPhoto {
+  id        String @id @default(uuid()) @db.Uuid
+  bookingId String @unique @db.Uuid
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  jpeg      Bytes
+}
+
 model Booking {
+  photo BookingPhoto?
   id          String   @id @default(uuid()) @db.Uuid
   customerId  String   @db.Uuid
   customer    Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)

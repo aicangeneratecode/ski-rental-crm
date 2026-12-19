@@ -11,7 +11,7 @@ import { Client } from "pg";
 const backupDir = resolve(".topride-private-backups");
 const tables = [
   "user", "session", "account", "verification",
-  "Customer", "Equipment", "Booking", "BookingItem",
+  "Customer", "Equipment", "Booking", "BookingItem", "BookingPhoto",
   "Payment", "BookingEvent", "EquipmentMaintenance", "CustomerMerge",
   "TariffRate", "TariffChange", "WorkspaceSettings", "WorkspaceSettingsChange",
 ] as const;

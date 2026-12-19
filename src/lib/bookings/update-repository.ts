@@ -287,7 +287,7 @@ export async function updateBookingRecord(
             equipmentChanged: changedEquipment,
             priceOld: booking.total,
             priceNew: pricing.total,
-            notesChanged: booking.notes !== values.notes,
+            notesChanged: booking.notes !== values.notes || values.photo !== undefined,
             discountChanged:
               booking.discountDays !== (values.discountDays ?? 0) ||
               booking.discountPercent !== values.discountPercent ||
@@ -314,6 +314,16 @@ export async function updateBookingRecord(
             },
           });
           if (updated.count !== 1) throw new BookingError("conflict");
+
+          // Omitted means keep the original. A replacement gets a fresh image URL.
+          if (values.photo !== undefined) {
+            await tx.bookingPhoto.deleteMany({ where: { bookingId: id } });
+            if (values.photo) {
+              await tx.bookingPhoto.create({
+                data: { bookingId: id, jpeg: Buffer.from(values.photo, "base64") },
+              });
+            }
+          }
 
           const removedIds = booking.items
             .filter((item) => !equipmentIds.includes(item.equipmentId))
