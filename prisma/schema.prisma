@@ -345,3 +345,18 @@ model WorkspaceSettingsChange {
 
   @@index([settingsId, createdAt])
 }
+
+// Incoming requests never reserve inventory or create payments.
+model WebInquiry {
+  id        String    @id @db.VarChar(64)
+  pickup    String    @db.VarChar(10)
+  drop      String    @db.VarChar(10)
+  lang      String    @db.VarChar(2)
+  total     Int
+  summary   String    @db.Text
+  createdAt DateTime  @default(now())
+  handledAt DateTime?
+  version   Int       @default(1)
+
+  @@index([handledAt, createdAt])
+}
