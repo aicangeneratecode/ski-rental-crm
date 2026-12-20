@@ -1,5 +1,4 @@
 import {
-  InboxIcon,
   BoxIcon,
   BarChartIcon,
   CalendarIcon, TaskIcon,
@@ -10,7 +9,6 @@ import {
 import type { NavItem } from "./types";
 export const navItems: NavItem[] = [
   { key: "today", path: "/", icon: <LayoutGridIcon className="size-6" /> },
-  { key: "inquiries", path: "/inquiries", icon: <InboxIcon className="size-6" /> },
   {
     key: "bookings",
     path: "/bookings",

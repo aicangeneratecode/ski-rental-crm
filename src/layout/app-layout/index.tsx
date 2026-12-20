@@ -1,5 +1,4 @@
 "use client";
-import InquiryAlert from "@/components/main/inquiries/alert";
 
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import AppHeader from "@/layout/app-layout/header";
@@ -18,7 +17,6 @@ export default function AdminLayout({
         <AppHeader />
 
         <div className="topride-shell mx-auto">
-          <InquiryAlert />
           {children}
         </div>
       </SidebarInset>
