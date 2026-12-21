@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/lib/db";
-import { PurgeError, purgeArchivedBooking } from "@/lib/bookings/permanent-delete-repository";
+import { PurgeError, purgeBooking } from "@/lib/bookings/permanent-delete-repository";
 import { classifyDatabaseError, logDatabaseError } from "@/lib/db-errors";
 import { getStaffSession } from "@/lib/require-staff";
 
@@ -51,7 +51,7 @@ export async function deleteRecord(input: unknown): Promise<DeleteRecordResult> 
 
   try {
     if (kind === "booking") {
-      await purgeArchivedBooking(id, version);
+      await purgeBooking(id, version);
     } else {
     await getDb().$transaction(
       async (tx) => {
@@ -111,6 +111,11 @@ export async function deleteRecord(input: unknown): Promise<DeleteRecordResult> 
     return { ok: false, error: classifyDatabaseError(error) };
   }
 
+  if (kind === "booking") {
+    revalidatePath(`/bookings/${id}`);
+    revalidatePath("/reports");
+    revalidatePath("/reports/ledger");
+  }
   for (const path of ["/customers", "/equipment", "/bookings", "/calendar", "/"]) {
     revalidatePath(path);
   }

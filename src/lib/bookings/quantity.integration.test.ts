@@ -118,26 +118,20 @@ test(
         actorId,
         "2027-02-11",
       );
-      await assert.rejects(
-        updateBookingRecord(
-          {
-            id: first,
-            version: 4,
-            values: {
-              ...values,
-              startDate: "2027-02-11",
-              endDate: "2027-02-14",
-            },
-          },
-          actorId,
-          "2027-02-11",
-        ),
-        (e: unknown) =>
-          e instanceof BookingError && e.code === "issuedRestriction",
-      );
+      await updateBookingRecord({
+        id: first, version: 4,
+        values: { ...values, startDate: "2027-02-11", endDate: "2027-02-14" },
+      }, actorId, "2027-02-11");
+      const edited = await db.booking.findUniqueOrThrow({
+        where: { id: first }, include: { items: true, payments: true },
+      });
+      assert.equal(edited.status, "ISSUED");
+      assert.equal(edited.items[0].quantity, 2);
+      assert.equal(edited.total, 4000);
+      assert.equal(edited.payments[0].amount, 4500);
       await changeBookingStatusRecord(
         first,
-        4,
+        5,
         "return",
         actorId,
         "2027-02-13",
@@ -175,7 +169,7 @@ test(
       const popular = report.popular.find(
         (item) => item.equipmentId === helmet.id,
       );
-      assert.equal(popular?.unitDays, 21); // 3×3 + 2×3 + 2×3
+      assert.equal(popular?.unitDays, 20); // 2×4 + 2×3 + 2×3
       assert.equal(popular?.bookings, 3);
       assert.equal(
         report.categories.find((item) => item.tariff === "helmet")?.units,

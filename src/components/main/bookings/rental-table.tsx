@@ -114,7 +114,9 @@ export default function RentalTable({
                   }
                 >
                   <span>{d("balance")}</span>
-                  {due ? formatBookingMoney(due) : "—"}
+                  {row.netPaid > row.total
+                    ? t("credit", { amount: formatBookingMoney(row.netPaid - row.total) })
+                    : due ? formatBookingMoney(due) : "—"}
                 </td>
                 <td>
                   <div className="flex flex-wrap items-center gap-1">
@@ -131,9 +133,9 @@ export default function RentalTable({
                         type="button"
                         size="icon-sm"
                         variant="ghost"
-                        title={t(edit ? "editBooking" : "extendBooking")}
-                        aria-label={t(edit ? "editBooking" : "extendBooking")}
-                        onClick={() => onEdit(row.id, edit ? "edit" : "extend")}
+                        title={t("editBooking")}
+                        aria-label={t("editBooking")}
+                        onClick={() => onEdit(row.id, "edit")}
                       >
                         <PencilIcon />
                       </Button>
@@ -147,6 +149,7 @@ export default function RentalTable({
                       title={d("open")}
                       aria-label={d("open")}
                       prefetch={false}
+                      target="_blank" rel="noopener noreferrer"
                       href={"/bookings/" + row.id}
                     >
                       <ArrowRightIcon />

@@ -21,6 +21,7 @@ type Snapshot = Extract<Result, { ok: true }>["data"];
 
 export default function BookingPayments({ bookingId }: Props) {
   const t = useTranslations("payments");
+  const bookings = useTranslations("bookings");
   const router = useRouter();
 
   const [data, setData] = useState<Snapshot | null>(null);
@@ -136,6 +137,11 @@ export default function BookingPayments({ bookingId }: Props) {
           </div>
         ))}
       </dl>
+      {data.netPaid > data.total && (
+        <p className="font-semibold text-amber-600">
+          {bookings("credit", { amount: formatBookingMoney(data.netPaid - data.total) })}
+        </p>
+      )}
 
       {data.status === "CANCELLED" && (
         <p className="text-sm text-gray-600 dark:text-gray-400">

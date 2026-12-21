@@ -20,6 +20,8 @@ export async function updateBooking(input: unknown): Promise<UpdateBookingResult
     logDatabaseError("updateBooking", error);
     return { ok: false, error: classifyDatabaseError(error) };
   }
+  revalidatePath(`/bookings/${parsed.data.id}`);
+  revalidatePath("/reports");
   for (const path of ["/bookings", "/calendar", "/equipment", "/customers", "/"]) {
     revalidatePath(path);
   }

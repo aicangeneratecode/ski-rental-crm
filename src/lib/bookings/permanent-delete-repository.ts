@@ -9,8 +9,8 @@ export class PurgeError extends Error {
   }
 }
 
-/** Irreversibly delete only an archived closed booking and its linked financial history. */
-export async function purgeArchivedBooking(id: string, version: number) {
+/** Irreversibly delete an issued or archived closed booking and its linked financial history. */
+export async function purgeBooking(id: string, version: number) {
   try {
     await getDb().$transaction(async tx => {
       const booking = await tx.booking.findUnique({
@@ -18,7 +18,8 @@ export async function purgeArchivedBooking(id: string, version: number) {
       });
       if (!booking) throw new PurgeError("notFound");
       if (booking.version !== version) throw new PurgeError("conflict");
-      if (!booking.archivedAt || !["RETURNED", "CANCELLED"].includes(booking.status))
+      const issued = booking.status === "ISSUED" && !booking.archivedAt;
+      if (!issued && (!booking.archivedAt || !["RETURNED", "CANCELLED"].includes(booking.status)))
         throw new PurgeError("notArchived");
 
       // Equipment condition inspections remain independently auditable; clear the
@@ -32,8 +33,8 @@ export async function purgeArchivedBooking(id: string, version: number) {
       const result = await tx.booking.deleteMany({
         where: {
           id, version,
-          status: { in: ["RETURNED", "CANCELLED"] },
-          archivedAt: { not: null },
+          status: booking.status,
+          archivedAt: booking.archivedAt,
         },
       });
       if (result.count !== 1) throw new PurgeError("conflict");

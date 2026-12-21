@@ -104,6 +104,9 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
               </div>
 
               {actions}
+              {booking.netPaid !== undefined && booking.netPaid > booking.total && (
+                <p className="font-semibold text-amber-600">{t("credit", { amount: formatBookingMoney(booking.netPaid - booking.total) })}</p>
+              )}
               <BookingPhoto photo={booking.photo} />
               <BookingCalculation booking={booking} />
 
@@ -141,18 +144,16 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
               {agreementT("button")}
             </Link>
           )}
-          {onEdit &&
+          {onEdit && !booking.archivedAt &&
             (booking.status === "RESERVED" || booking.status === "ISSUED") && (
               <>
-                {booking.status === "RESERVED" && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => onEdit(booking.id, "edit")}
-                  >
-                    {t("editBooking")}
-                  </Button>
-                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => onEdit(booking.id, "edit")}
+                >
+                  {t("editBooking")}
+                </Button>
                 <Button
                   type="button"
                   onClick={() => onEdit(booking.id, "extend")}
@@ -174,11 +175,9 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
           <ShareBooking id={booking.id} />
           {!booking.archivedAt && (booking.status === "RESERVED" || booking.status === "ISSUED") && (
             <>
-              {booking.status === "RESERVED" && (
-                <Link href={`/bookings/${booking.id}?mode=edit`} prefetch={false} className={buttonVariants()}>
-                  {t("editBooking")}
-                </Link>
-              )}
+              <Link href={`/bookings/${booking.id}?mode=edit`} prefetch={false} className={buttonVariants()}>
+                {t("editBooking")}
+              </Link>
               <Link href={`/bookings/${booking.id}?mode=extend`} prefetch={false} className={buttonVariants({variant:"outline"})}>
                 {t("extendBooking")}
               </Link>

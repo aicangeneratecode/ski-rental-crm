@@ -125,20 +125,21 @@ test("real PostgreSQL: modify reservation, swap equipment, extend issued rental,
     await assert.rejects(
       updateBookingRecord({
         id: mainId, version: 4,
-        values: { ...changed, customerId: clients[0], endDate: "2027-03-13" },
+        values: { ...changed, startDate: "2027-03-12", endDate: "2027-03-13" },
       }, actorId, "2027-03-10"),
       (error: unknown) => error instanceof BookingError && error.code === "issuedRestriction",
     );
 
     await updateBookingRecord({
       id: mainId, version: 4,
-      values: { ...changed, endDate: "2027-03-13", notes: "Extended after issue" },
+      values: { ...changed, customerId: clients[0], endDate: "2027-03-13", notes: "Extended after issue" },
     }, actorId, "2027-03-10");
 
     booking = await db.booking.findUniqueOrThrow({
       where: { id: mainId },
       include: { items: true, payments: true, events: true },
     });
+    assert.equal(booking.customerId, clients[0]);
     assert.equal(booking.version, 5);
     assert.equal(booking.status, "ISSUED");
     assert.equal(booking.endDate.toISOString().slice(0, 10), "2027-03-13");
@@ -155,7 +156,25 @@ test("real PostgreSQL: modify reservation, swap equipment, extend issued rental,
       (error: unknown) => error instanceof BookingError && error.code === "conflict",
     );
 
-    await changeBookingStatusRecord(mainId, 5, "return", actorId, "2027-03-13");
+    const other = await createBookingRecord({
+      ...initial, items: [{ equipmentId: inventory[2], complimentary: false }],
+    }, actorId);
+    bookingIds.push(other);
+    await changeBookingStatusRecord(other, 1, "issue", actorId, "2027-03-10");
+    const transfer = {
+      id: other, version: 2,
+      values: { ...initial, items: [changed.items[1]] },
+    };
+    await assert.rejects(updateBookingRecord(transfer, actorId, "2027-03-10"),
+      (error: unknown) => error instanceof BookingError && error.code === "datesUnavailable");
+    await updateBookingRecord({
+      id: mainId, version: 5, values: { ...initial, endDate: "2027-03-13" },
+    }, actorId, "2027-03-10");
+    await updateBookingRecord(transfer, actorId, "2027-03-10");
+    assert.equal(await db.bookingItem.count({
+      where: { bookingId: other, equipmentId: inventory[1] },
+    }), 1);
+    await changeBookingStatusRecord(mainId, 6, "return", actorId, "2027-03-13");
     assert.equal((await db.booking.findUniqueOrThrow({ where: { id: mainId } })).status, "RETURNED");
   } finally {
     if (bookingIds.length) {

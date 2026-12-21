@@ -26,7 +26,7 @@ const errorKey: Record<Failure, string> = {
 };
 
 type ArchiveActionsProps = {
-  booking: { id: string; version: number; status: string; archivedAt?: string | null };
+  booking: { id: string; version: number; status: string; customerName?: string; archivedAt?: string | null };
   onDeleted?: () => void;
   fullPage?: boolean;
 };
@@ -34,19 +34,20 @@ type ArchiveActionsProps = {
 export default function BookingArchiveActions({ booking, onDeleted, fullPage }: ArchiveActionsProps) {
   const t = useTranslations("bookings");
   const router = useRouter();
-  if (!canArchiveBookingStatus(booking.status)) return null;
+  const issued = booking.status === "ISSUED" && !booking.archivedAt;
+  if (!issued && !canArchiveBookingStatus(booking.status)) return null;
 
   const { id, version, archivedAt } = booking;
   const label = t("reference", { id: id.slice(0, 8).toUpperCase() });
   return (
     <>
-      <ArchiveBookingButton key={version} id={id} version={version} label={label} archived={Boolean(archivedAt)} />
-      {archivedAt && (
+      {!issued && <ArchiveBookingButton key={version} id={id} version={version} label={label} archived={Boolean(archivedAt)} />}
+      {(issued || archivedAt) && (
         <DeleteRecordButton
           kind="booking"
           id={id}
           version={version}
-          label={label}
+          label={booking.customerName ? `${label} · ${booking.customerName}` : label}
           onDeleted={fullPage ? () => router.replace("/bookings") : onDeleted}
         />
       )}

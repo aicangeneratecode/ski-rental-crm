@@ -192,6 +192,10 @@ export default function BookingRentalCard({
             <p className="mt-1 text-xs text-gray-400">
               {paymentT("cancelled")}
             </p>
+          ) : row.netPaid > row.total ? (
+            <p className="mt-1 text-xs font-semibold text-amber-600">
+              {t("credit", { amount: formatBookingMoney(row.netPaid - row.total) })}
+            </p>
           ) : due === 0 ? (
             <p className="mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               {paymentT("settled")}
@@ -215,16 +219,14 @@ export default function BookingRentalCard({
           {!isArchived &&
             (row.status === "RESERVED" || row.status === "ISSUED") && (
               <>
-                {row.status === "RESERVED" && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => onEdit(row.id, "edit")}
-                  >
-                    {t("editBooking")}
-                  </Button>
-                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onEdit(row.id, "edit")}
+                >
+                  {t("editBooking")}
+                </Button>
                 <Button
                   type="button"
                   size="sm"
@@ -236,7 +238,7 @@ export default function BookingRentalCard({
               </>
             )}
           <BookingArchiveActions booking={row} />
-          <Link prefetch={false} href={`/bookings/${row.id}`} className={buttonVariants({size:"sm"})}>Открыть</Link>
+          <Link target="_blank" rel="noopener noreferrer" prefetch={false} href={`/bookings/${row.id}`} className={buttonVariants({size:"sm"})}>Открыть</Link>
           <Button
             type="button"
             size="sm"

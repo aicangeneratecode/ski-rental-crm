@@ -7,6 +7,18 @@ import { getDb } from "@/lib/db";
 import { requireStaff } from "@/lib/require-staff";
 
 export const dynamic = "force-dynamic";
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaff();
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound();
+  const booking = await getDb().booking.findUnique({
+    where: { id },
+    select: { customer: { select: { name: true } } },
+  });
+  if (!booking) notFound();
+  return { title: `${booking.customer.name} · #${id.slice(0, 8).toUpperCase()} | TOP RIDE` };
+}
+
 export default async function BookingPage({
   params,
   searchParams,
@@ -22,7 +34,7 @@ export default async function BookingPage({
     const { rows, customers, equipment } = await loadBookingData(id);
     const [row] = rows;
     if (!row) notFound();
-    if (!row.archivedAt && (row.status === "RESERVED" || (row.status === "ISSUED" && mode === "extend"))) {
+    if (!row.archivedAt && (row.status === "RESERVED" || row.status === "ISSUED")) {
       return <BookingPageEditor booking={row} customers={customers} equipment={equipment} mode={mode} />;
     }
     return <BookingDetails fullPage booking={row} />;

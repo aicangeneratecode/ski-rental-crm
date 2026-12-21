@@ -4,7 +4,7 @@ import { BookingPhotoInput } from "./booking-photo";
 import EquipmentAvailabilityLink from "./equipment-availability-link";
 import {freeProtection,protectionCodes} from "@/lib/equipment/protection";
 import EditBookingCustomer from "./edit-booking-customer";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
@@ -70,6 +70,12 @@ export default function BookingForm({
   const t = useTranslations("bookings");
   const d=useTranslations("dashboard");
   const router = useRouter();
+  useEffect(() => {
+    const refresh = () => router.refresh();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [router]);
+
   const [customerQuery, setCustomerQuery] = useState(
     booking?.customerName ??
       customers.find((c) => c.id === initialCustomerId)?.name ??
@@ -171,11 +177,13 @@ export default function BookingForm({
   const datesValid = calendarDays >= 1 && calendarDays <= 366;
 
   const today = getBelgradeDate();
+  const occupiedFrom = issued && startDate > today ? today : startDate;
+  const occupiedUntil = issued && endDate < today ? today : endDate;
   const conflictsFor = (item: BookingEquipment) =>
     item.pooled || !datesValid ? [] : item.reservations.filter(reservation =>
       (!booking || reservation.bookingId !== booking.id) &&
-      ((reservation.startDate <= endDate && reservation.endDate >= startDate) ||
-        (reservation.status === "ISSUED" && reservation.endDate < today))
+      ((reservation.startDate <= occupiedUntil && reservation.endDate >= occupiedFrom) ||
+        (reservation.status === "ISSUED" && (issued || reservation.endDate < today)))
     );
   const isOccupied = (item: BookingEquipment) => conflictsFor(item).length > 0;
 
@@ -185,7 +193,7 @@ export default function BookingForm({
     if(!rows.length)continue;
     const limit=rows[0].stockLimit??4;
     const reservations = rows.flatMap((row) => row.reservations);
-    const free = freeProtection(limit, reservations, startDate, endDate, booking?.id, today);
+    const free = freeProtection(limit, reservations, occupiedFrom, occupiedUntil, booking?.id, today);
     const requested=items.reduce((sum,i)=>sum+(rows.some(r=>r.id===i.equipmentId)?i.quantity??1:0),0);
     stock.set(code,{limit,free,requested});
   }
@@ -341,26 +349,19 @@ export default function BookingForm({
                     setCustomerQuery(values.name);
                     setAddedCustomers(rows => [{ id: selectedCustomerId, name: values.name, phone: values.phone }, ...rows.filter(row => row.id !== selectedCustomerId)]);
                   }}/>}
-                  {!issued && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setAddingCustomer((previous) => !previous)}
-                    >
-                      {addingCustomer
-                        ? t("hideNewCustomer")
-                        : t("addCustomerInline")}
-                    </Button>
-                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setAddingCustomer((previous) => !previous)}
+                  >
+                    {addingCustomer
+                      ? t("hideNewCustomer")
+                      : t("addCustomerInline")}
+                  </Button>
                 </div>
                 <input type="hidden" {...register("customerId")} />
-                {issued ? (
-                  <p className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-semibold dark:border-gray-700 dark:bg-gray-800">
-                    {booking?.customerName}
-                  </p>
-                ) : (
-                  <BookingCustomerPicker
+                <BookingCustomerPicker
                     customers={customerOptions}
                     selectedId={selectedCustomerId}
                     query={customerQuery}
@@ -381,7 +382,6 @@ export default function BookingForm({
                       setError(null);
                     }}
                   />
-                )}
                 {errors.customerId && (
                   <p className="mt-1 text-xs text-red-600 dark:text-red-400">
                     {t("chooseCustomer")}
@@ -389,7 +389,7 @@ export default function BookingForm({
                 )}
               </Field>
 
-              {!issued && addingCustomer && (
+              {addingCustomer && (
                 <BookingInlineCustomer
                   onCancel={() => setAddingCustomer(false)}
                   onCreated={(customer) => {
@@ -412,7 +412,7 @@ export default function BookingForm({
                     id="booking-start"
                     label={t("startDate")}
                     value={startDate}
-                    disabled={isSubmitting || issued}
+                    disabled={isSubmitting}
                     invalid={!!errors.startDate}
                     onChange={(value) =>
                       setValue("startDate", value, {
@@ -431,7 +431,7 @@ export default function BookingForm({
                     label={t("endDate")}
                     value={endDate}
                     min={
-                      extending || issued
+                      extending
                         ? booking?.endDate
                         : startDate || undefined
                     }
@@ -452,12 +452,7 @@ export default function BookingForm({
                 {t("dateHint")}
               </p>
 
-              {issued ? (
-                <p id="booking-gear" className="text-xs text-amber-700 dark:text-amber-400">
-                  {t("issuedItemsLocked")}
-                </p>
-              ) : (
-                <BookingEquipmentPicker
+              <BookingEquipmentPicker
                   equipment={equipment}
                   items={items}
                   booking={booking}
@@ -468,14 +463,12 @@ export default function BookingForm({
                   full={full}
                   updateItems={updateItems}
                 />
-              )}
 
               <div id="booking-discounts" className="space-y-2">
                 <label className="flex items-center gap-2 text-sm font-medium">
                   <input
                     type="checkbox"
                     {...register("travelDay")}
-                    disabled={issued}
                   />
                   {t("travelDay")}
                 </label>
@@ -587,7 +580,7 @@ export default function BookingForm({
                   role="alert"
                   className="text-sm font-semibold text-red-600 dark:text-red-400"
                 >
-                  {t("errors.refundRequired")}
+                  {issued ? t("creditHint", { amount: formatBookingMoney(booking.netPaid - pricing.total) }) : t("errors.refundRequired")}
                 </p>
               )}
 
@@ -634,7 +627,7 @@ export default function BookingForm({
                                   })}
                             </span>
                           </span>
-                          {!issued && item.pooled && (
+                          {item.pooled && (
                             <Button type="button" variant="outline" size="sm"
                               aria-label={t("addOne", { name: item.name })}
                               disabled={isSubmitting || full(item.tariff) || (selected.quantity ?? 1) >= 999}
@@ -643,27 +636,25 @@ export default function BookingForm({
                               +
                             </Button>
                           )}
-                          {!issued && (
-                            <button
-                              type="button"
-                              disabled={isSubmitting}
-                              onClick={() =>
-                                updateItems(
-                                  items.filter(
-                                    (entry) =>
-                                      entry.equipmentId !==
-                                      selected.equipmentId,
-                                  ),
-                                )
-                              }
-                              aria-label={t("removeSelectedEquipment", {
-                                name: item.name,
-                              })}
-                              className="shrink-0 rounded-lg px-2.5 py-2 text-xs font-semibold text-gray-500 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-                            >
-                              {t("removeEquipment")}
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            disabled={isSubmitting}
+                            onClick={() =>
+                              updateItems(
+                                items.filter(
+                                  (entry) =>
+                                    entry.equipmentId !==
+                                    selected.equipmentId,
+                                ),
+                              )
+                            }
+                            aria-label={t("removeSelectedEquipment", {
+                              name: item.name,
+                            })}
+                            className="shrink-0 rounded-lg px-2.5 py-2 text-xs font-semibold text-gray-500 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                          >
+                            {t("removeEquipment")}
+                          </button>
                           {exceeds(item.tariff)&&<p className="w-full text-red-700 dark:text-red-300">{d("limitWarning")} · {stock.get(item.tariff)?.free}</p>}
                           {conflicts.length > 0 && <div className="w-full space-y-1 text-sm text-red-800 dark:text-red-200">
                             <strong>Занято · инв. № {item.code}</strong>
@@ -722,7 +713,7 @@ export default function BookingForm({
                 photoBusy || isSubmitting ||
                 !pricing ||
                 selectedUnavailable ||
-                Boolean(booking && pricing.total < booking.netPaid)
+                Boolean(!issued && booking && pricing.total < booking.netPaid)
               }
             >
               {t(isSubmitting ? "saving" : booking ? "saveChanges" : "save")}

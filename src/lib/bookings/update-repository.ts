@@ -45,7 +45,7 @@ function editEventDetails(changes: {
 }
 
 /**
- * Adjust a reserved rental or extend an issued rental.
+ * Edit an active rental while preserving recorded cash movements.
  * All inventory checks, payment checks, line changes and audit history are committed atomically.
  */
 export async function updateBookingRecord(
@@ -108,27 +108,14 @@ export async function updateBookingRecord(
             booking.items.map((item) => [item.equipmentId, item]),
           );
           const issued = booking.status === "ISSUED";
-          if (issued) {
-            const sameItems =
-              values.items.length === booking.items.length &&
-              values.items.every(
-                (item) =>
-                  oldItems.get(item.equipmentId)?.complimentary ===
-                    item.complimentary &&
-                  oldItems.get(item.equipmentId)?.quantity ===
-                    (item.quantity ?? 1),
-              );
-            if (
-              !sameItems ||
-              values.customerId !== booking.customerId ||
-              values.startDate !== oldStart ||
-              values.travelDay !== booking.travelDay ||
-              values.endDate < oldEnd ||
-              values.endDate < today
-            ) {
-              throw new BookingError("issuedRestriction");
-            }
-          }
+          if (issued && (
+            (values.startDate !== oldStart && values.startDate > today) ||
+            (values.endDate !== oldEnd && values.endDate < today)
+          )) throw new BookingError("issuedRestriction");
+
+          // Physical possession includes today for early pickups and overdue returns.
+          const occupiedFrom = issued && values.startDate > today ? today : values.startDate;
+          const occupiedUntil = issued && values.endDate < today ? today : values.endDate;
 
           const customer = await tx.customer.findUnique({
             where: { id: values.customerId },
@@ -190,12 +177,12 @@ export async function updateBookingRecord(
                 OR: [
                   {
                     status: { in: ["RESERVED", "ISSUED"] },
-                    startDate: { lte: end },
-                    endDate: { gte: start },
+                    startDate: { lte: new Date(occupiedUntil) },
+                    endDate: { gte: new Date(occupiedFrom) },
                   },
                   {
                     status: "ISSUED",
-                    endDate: { lt: new Date(today + "T00:00:00.000Z") },
+                    ...(issued ? {} : { endDate: { lt: new Date(today) } }),
                   },
                 ],
               },
@@ -210,7 +197,9 @@ export async function updateBookingRecord(
               ? [{ tariff: record.tariff, quantity: item.quantity ?? 1 }]
               : [];
           });
-          await checkProtectionStock(tx, protectionItems, values, today, id);
+          await checkProtectionStock(tx, protectionItems, {
+            startDate: occupiedFrom, endDate: occupiedUntil,
+          }, today, id);
 
           const selected = values.items.map((item) => {
             const record = byId.get(item.equipmentId);
@@ -266,7 +255,7 @@ export async function updateBookingRecord(
                 (payment._sum.amount ?? 0),
             0,
           );
-          if (pricing.total < netPaid) throw new BookingError("refundRequired");
+          if (!issued && pricing.total < netPaid) throw new BookingError("refundRequired");
 
           const changedEquipment =
             booking.items.length !== selected.length ||

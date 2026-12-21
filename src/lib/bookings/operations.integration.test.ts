@@ -10,7 +10,7 @@ import { changeBookingStatusRecord, StatusChangeError } from "./status-repositor
 import { setBookingArchivedRecord, ArchiveBookingError } from "./archive-repository";
 import { savePaymentRecord, PaymentOperationError } from "@/lib/payments/repository";
 import { recordEquipmentInspection } from "@/lib/equipment/maintenance-repository";
-import { purgeArchivedBooking, PurgeError } from "./permanent-delete-repository";
+import { purgeBooking, PurgeError } from "./permanent-delete-repository";
 
 test("real PostgreSQL: create, issue, payment history, return, archive and restore", {
   skip: process.env.CI_TEST_DATABASE_URL !== "1",
@@ -127,15 +127,15 @@ test("real PostgreSQL: create, issue, payment history, return, archive and resto
     assert.equal(itemAfterReturn.status, "READY");
     await recordEquipmentInspection({equipmentId:item.id,version:itemAfterReturn.version,kind:"INSPECTION",condition:"OK",note:"Проверено после возврата"},actorId);
     await assert.rejects(
-      purgeArchivedBooking(bookingId, 6),
+      purgeBooking(bookingId, 6),
       (error: unknown) => error instanceof PurgeError && error.code === "notArchived",
     );
     await setBookingArchivedRecord(bookingId, 6, "archive", actorId);
     await assert.rejects(
-      purgeArchivedBooking(bookingId, 6),
+      purgeBooking(bookingId, 6),
       (error: unknown) => error instanceof PurgeError && error.code === "conflict",
     );
-    await purgeArchivedBooking(bookingId, 7);
+    await purgeBooking(bookingId, 7);
     assert.equal(await db.booking.count({ where: { id: bookingId } }), 0);
     assert.equal(await db.payment.count({ where: { bookingId } }), 0);
     assert.equal(await db.bookingEvent.count({ where: { bookingId } }), 0);
@@ -145,7 +145,7 @@ test("real PostgreSQL: create, issue, payment history, return, archive and resto
     const reserved = await createBookingRecord(values, actorId);
     bookingIds.push(reserved);
     await assert.rejects(
-      purgeArchivedBooking(reserved, 1),
+      purgeBooking(reserved, 1),
       (error: unknown) => error instanceof PurgeError && error.code === "notArchived",
     );
     await assert.rejects(
@@ -174,7 +174,12 @@ test("real PostgreSQL: create, issue, payment history, return, archive and resto
     });
     assert.match(earlyEvent.details, /Досрочная выдача/);
     assert.match(earlyEvent.details, /Клиент уезжает/);
-    await changeBookingStatusRecord(early, 2, "return", actorId, "2027-02-11");
+    await assert.rejects(purgeBooking(early, 1), (error: unknown) =>
+      error instanceof PurgeError && error.code === "conflict");
+    await purgeBooking(early, 2);
+    assert.equal(await db.payment.count({ where: { bookingId: early } }), 0);
+    assert.equal(await db.bookingItem.count({ where: { bookingId: early } }), 0);
+    assert.equal(await db.booking.count({ where: { id: early } }), 0);
   } finally {
     if (bookingIds.length) {
       await db.payment.deleteMany({ where: { bookingId: { in: bookingIds } } });
