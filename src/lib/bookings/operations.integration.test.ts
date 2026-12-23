@@ -9,7 +9,6 @@ import { createBookingRecord, BookingError } from "./repository";
 import { changeBookingStatusRecord, StatusChangeError } from "./status-repository";
 import { setBookingArchivedRecord, ArchiveBookingError } from "./archive-repository";
 import { savePaymentRecord, PaymentOperationError } from "@/lib/payments/repository";
-import { recordEquipmentInspection } from "@/lib/equipment/maintenance-repository";
 import { purgeArchivedBooking, PurgeError } from "./permanent-delete-repository";
 
 test("real PostgreSQL: create, issue, payment history, return, archive and restore", {
@@ -96,10 +95,13 @@ test("real PostgreSQL: create, issue, payment history, return, archive and resto
       (error: unknown) => error instanceof PaymentOperationError && error.code === "refundTooLarge",
     );
 
-    await changeBookingStatusRecord(bookingId, 3, "return", actorId, values.endDate);
+    await changeBookingStatusRecord(bookingId, 3, "return", actorId, "2027-01-12");
     booking = await db.booking.findUniqueOrThrow({ where: { id: bookingId } });
     assert.equal(booking.status, "RETURNED");
     assert.equal(booking.version, 4);
+    assert.equal(booking.total, 4000, "late return must not change the agreed rental price");
+    const itemAfterReturn = await db.equipment.findUniqueOrThrow({ where: { id: item.id } });
+    assert.equal(itemAfterReturn.status, "READY", "returned equipment must be immediately available");
 
     await setBookingArchivedRecord(bookingId, 4, "archive", actorId);
     booking = await db.booking.findUniqueOrThrow({ where: { id: bookingId } });
@@ -123,9 +125,6 @@ test("real PostgreSQL: create, issue, payment history, return, archive and resto
     );
     assert.equal(await db.payment.count({ where: { bookingId } }), 1);
 
-    const itemAfterReturn = await db.equipment.findUniqueOrThrow({ where: { id: item.id } });
-    assert.equal(itemAfterReturn.status, "MAINTENANCE");
-    await recordEquipmentInspection({equipmentId:item.id,version:itemAfterReturn.version,kind:"INSPECTION",condition:"OK",note:"Проверено после возврата"},actorId);
     await assert.rejects(
       purgeArchivedBooking(bookingId, 6),
       (error: unknown) => error instanceof PurgeError && error.code === "notArchived",
@@ -141,7 +140,7 @@ test("real PostgreSQL: create, issue, payment history, return, archive and resto
     assert.equal(await db.bookingEvent.count({ where: { bookingId } }), 0);
     assert.equal(await db.bookingItem.count({ where: { bookingId } }), 0);
     assert.equal(await db.equipmentMaintenance.count({ where: { bookingId } }), 0);
-    assert.ok(await db.equipmentMaintenance.count({ where: { equipmentId: item.id } }) >= 3);
+    assert.ok(await db.equipmentMaintenance.count({ where: { equipmentId: item.id } }) >= 2);
     const reserved = await createBookingRecord(values, actorId);
     bookingIds.push(reserved);
     await assert.rejects(

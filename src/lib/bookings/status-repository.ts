@@ -95,11 +95,12 @@ export async function changeBookingStatusRecord(
       if (result.count !== 1) throw new StatusChangeError("conflict");
 
       if (action === "issue" || action === "return") {
-        // Returning equipment requires an inspection before its next issue.
+        // A confirmed return immediately makes the equipment available again.
+        // Physical condition checks can still be recorded separately when needed.
         if (action === "return") {
           await tx.equipment.updateMany({
             where: { id: { in: booking.items.map(x => x.equipmentId) }, status: "READY" },
-            data: { status: "MAINTENANCE", version: { increment: 1 } },
+            data: { status: "READY", version: { increment: 1 } },
           });
         }
         await tx.equipmentMaintenance.createMany({
@@ -108,8 +109,8 @@ export async function changeBookingStatusRecord(
             actorId: staffId,
             bookingId: id,
             kind: action === "issue" ? "CHECK_OUT" as const : "CHECK_IN" as const,
-            condition: action === "issue" ? "OK" : "",
-            note: action === "return" ? "Возврат принят. Требуется осмотр перед новой выдачей." : "",
+            condition: "OK",
+            note: action === "return" ? "Возврат принят. Снаряжение доступно для новой выдачи." : "",
           })),
         });
       }
