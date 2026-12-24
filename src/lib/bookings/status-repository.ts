@@ -21,7 +21,9 @@ export async function changeBookingStatusRecord(
   reason = "",
   debt = 0,
   method: "CASH" | "CARD" | "TRANSFER" = "CASH",
+  actionDate?: string,
 ): Promise<void> {
+  const operationDate = actionDate ?? today;
   const expectedStatus = action === "return" ? "ISSUED" : "RESERVED";
   const nextStatus =
     action === "issue"
@@ -67,15 +69,15 @@ export async function changeBookingStatusRecord(
           if (action === "issue") {
             const start = booking.startDate.toISOString().slice(0, 10);
             const end = booking.endDate.toISOString().slice(0, 10);
-            if (today > end) throw new StatusChangeError("outsideDates");
-            if (today < start) {
+            if (operationDate > end) throw new StatusChangeError("outsideDates");
+            if (operationDate < start) {
               // One-day early pickup only, by explicit reason and with stock availability.
               const previousDay = new Date(
                 Date.parse(start + "T00:00:00Z") - 86_400_000,
               )
                 .toISOString()
                 .slice(0, 10);
-              if (today < previousDay)
+              if (operationDate < previousDay)
                 throw new StatusChangeError("outsideDates");
               if (reason.trim().length < 8)
                 throw new StatusChangeError("earlyReasonRequired");
@@ -144,7 +146,7 @@ export async function changeBookingStatusRecord(
                 if (count + inUse > limit)
                   throw new StatusChangeError("stillIssued");
                 if (
-                  today < start &&
+                  operationDate < start &&
                   used.reduce((sum, item) => sum + item.quantity, count) > limit
                 )
                   throw new StatusChangeError("equipmentReservedToday");
@@ -163,7 +165,7 @@ export async function changeBookingStatusRecord(
               select: { id: true },
             });
             if (stillIssued) throw new StatusChangeError("stillIssued");
-            if (today < start) {
+            if (operationDate < start) {
               const otherReservationToday = await tx.bookingItem.findFirst({
                 where: {
                   equipmentId: {
@@ -249,10 +251,14 @@ export async function changeBookingStatusRecord(
                     : "CANCELLED",
               bookingVersion: version + 1,
               details:
-                action === "issue" &&
-                today < booking.startDate.toISOString().slice(0, 10)
-                  ? "Досрочная выдача " + today + ". Причина: " + reason.trim()
-                  : "",
+                action === "issue"
+                  ? "Фактическая дата выдачи: " + operationDate +
+                    (operationDate < booking.startDate.toISOString().slice(0, 10)
+                      ? ". Досрочная выдача. Причина: " + reason.trim()
+                      : "")
+                  : action === "return"
+                    ? "Фактическая дата принятия: " + operationDate
+                    : "",
             },
           });
         },
