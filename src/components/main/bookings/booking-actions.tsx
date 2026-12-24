@@ -38,6 +38,7 @@ export default function BookingActions({
 
   const [selected, setSelected] = useState<BookingAction | null>(null);
   const [earlyReason, setEarlyReason] = useState("");
+  const [actionDate, setActionDate] = useState("");
   const [error, setError] = useState<StatusError | null>(null);
   const [saving, setSaving] = useState(false);
   const [completed, setCompleted] = useState(false);
@@ -66,6 +67,7 @@ export default function BookingActions({
         debt: selected === "issue" ? debt : 0,
         method,
         reason: selected === "issue" ? earlyReason : "",
+        actionDate,
       });
 
       if (!result.ok) {
@@ -99,6 +101,16 @@ export default function BookingActions({
           <p className="text-sm">
             {t(confirmationKeys[selected])}
           </p>
+          <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300">
+            Дата фактической {selected === "issue" ? "выдачи" : selected === "return" ? "приёмки" : "операции"}
+            <input
+              type="date"
+              required
+              value={actionDate}
+              onChange={(event) => setActionDate(event.target.value)}
+              className="mt-2 block w-full rounded-lg border bg-transparent p-2 text-sm"
+            />
+          </label>
           {selected === "issue" && balance > 0 && (
             <div className="grid gap-2 text-sm">
               <label className="flex items-center gap-2">
@@ -132,7 +144,7 @@ export default function BookingActions({
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              disabled={busy || (selected === "issue" && !validDebt)}
+              disabled={busy || !actionDate || (selected === "issue" && !validDebt)}
               onClick={confirm}
             >
               {t(saving ? "pending" : "confirm")}
@@ -159,6 +171,7 @@ export default function BookingActions({
               variant={action === "cancel" ? "outline" : "default"}
               disabled={busy}
               onClick={() => {
+                setActionDate(action === "issue" ? booking.startDate.slice(0, 10) : booking.endDate.slice(0, 10));
                 setLeaveDebt(false);
                 setDebtText("");
                 setMethod("CASH");
