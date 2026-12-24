@@ -97,7 +97,21 @@ export async function changeBookingStatusRecord(
                 select: { kind: true },
               });
               if (latestMovement?.kind !== "CHECK_IN") {
-                throw new StatusChangeError("equipmentUnavailable");
+                // For a historical rental, a previous booking that had
+                // already ended by the entered handover date is stale
+                // occupancy, not a current physical conflict.
+                const endedBooking = await tx.bookingItem.findFirst({
+                  where: {
+                    equipmentId: item.equipmentId,
+                    booking: {
+                      id: { not: id },
+                      status: "ISSUED",
+                      endDate: { lt: new Date(operationDate + "T00:00:00Z") },
+                    },
+                  },
+                  select: { id: true },
+                });
+                if (!endedBooking) throw new StatusChangeError("equipmentUnavailable");
               }
               await tx.equipment.updateMany({
                 where: { id: item.equipmentId, status: item.equipment.status },
@@ -178,7 +192,11 @@ export async function changeBookingStatusRecord(
                 },
                 booking: { id: { not: id }, status: "ISSUED" },
               },
-              select: { id: true, equipmentId: true },
+              select: {
+                id: true,
+                equipmentId: true,
+                booking: { select: { endDate: true } },
+              },
             });
             for (const issuedItem of issuedItems) {
               const latestMovement = await tx.equipmentMaintenance.findFirst({
@@ -186,7 +204,9 @@ export async function changeBookingStatusRecord(
                 orderBy: [{ createdAt: "desc" }, { id: "desc" }],
                 select: { kind: true },
               });
-              if (latestMovement?.kind !== "CHECK_IN") {
+              const previousBookingEnded =
+                issuedItem.booking.endDate.toISOString().slice(0, 10) < operationDate;
+              if (latestMovement?.kind !== "CHECK_IN" && !previousBookingEnded) {
                 throw new StatusChangeError("stillIssued");
               }
             }
