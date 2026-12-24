@@ -82,11 +82,27 @@ export async function changeBookingStatusRecord(
               if (reason.trim().length < 8)
                 throw new StatusChangeError("earlyReasonRequired");
             }
-            if (
-              booking.items.length === 0 ||
-              booking.items.some((item) => item.equipment.status !== "READY")
-            ) {
+            if (booking.items.length === 0) {
               throw new StatusChangeError("equipmentUnavailable");
+            }
+
+            // Reconcile stale equipment status against the latest physical
+            // handover event. A CHECK_IN proves the previous customer returned
+            // this item even if their booking was never closed in the CRM.
+            for (const item of booking.items) {
+              if (item.equipment.pooled || item.equipment.status === "READY") continue;
+              const latestMovement = await tx.equipmentMaintenance.findFirst({
+                where: { equipmentId: item.equipmentId },
+                orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+                select: { kind: true },
+              });
+              if (latestMovement?.kind !== "CHECK_IN") {
+                throw new StatusChangeError("equipmentUnavailable");
+              }
+              await tx.equipment.updateMany({
+                where: { id: item.equipmentId, status: item.equipment.status },
+                data: { status: "READY", version: { increment: 1 } },
+              });
             }
 
             // Actual handover can differ from the reserved dates. Recheck the
@@ -153,7 +169,7 @@ export async function changeBookingStatusRecord(
               }
             }
 
-            const stillIssued = await tx.bookingItem.findFirst({
+            const issuedItems = await tx.bookingItem.findMany({
               where: {
                 equipmentId: {
                   in: booking.items
@@ -162,9 +178,18 @@ export async function changeBookingStatusRecord(
                 },
                 booking: { id: { not: id }, status: "ISSUED" },
               },
-              select: { id: true },
+              select: { id: true, equipmentId: true },
             });
-            if (stillIssued) throw new StatusChangeError("stillIssued");
+            for (const issuedItem of issuedItems) {
+              const latestMovement = await tx.equipmentMaintenance.findFirst({
+                where: { equipmentId: issuedItem.equipmentId },
+                orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+                select: { kind: true },
+              });
+              if (latestMovement?.kind !== "CHECK_IN") {
+                throw new StatusChangeError("stillIssued");
+              }
+            }
             if (operationDate < start) {
               const otherReservationToday = await tx.bookingItem.findFirst({
                 where: {
