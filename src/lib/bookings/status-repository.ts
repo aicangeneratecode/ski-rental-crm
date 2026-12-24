@@ -102,7 +102,7 @@ export async function changeBookingStatusRecord(
             }
             if (requested.size) {
               const codes = [...requested.keys()];
-              const day = new Date(today + "T00:00:00Z");
+              const day = new Date(operationDate + "T00:00:00Z");
               const limits = await tx.tariffRate.findMany({
                 where: { code: { in: codes } },
                 select: { code: true, stockLimit: true },
@@ -176,8 +176,8 @@ export async function changeBookingStatusRecord(
                   booking: {
                     id: { not: id },
                     status: "RESERVED",
-                    startDate: { lte: new Date(today + "T00:00:00Z") },
-                    endDate: { gte: new Date(today + "T00:00:00Z") },
+                    startDate: { lte: new Date(operationDate + "T00:00:00Z") },
+                    endDate: { gte: new Date(operationDate + "T00:00:00Z") },
                   },
                 },
                 select: { id: true },
