@@ -18,7 +18,7 @@ export async function changeBookingStatus(input: unknown): Promise<StatusResult>
 
   try {
     const { id, version, action, reason } = parsed.data;
-    await changeBookingStatusRecord(id, version, action, session.user.id, undefined, reason, parsed.data.debt, parsed.data.method);
+    await changeBookingStatusRecord(id, version, action, session.user.id, undefined, reason, parsed.data.debt, parsed.data.method, parsed.data.actionDate);
   } catch (error) {
     if (error instanceof StatusChangeError) return { ok: false, error: error.code };
     logDatabaseError("changeBookingStatus", error);
