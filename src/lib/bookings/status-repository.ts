@@ -86,37 +86,13 @@ export async function changeBookingStatusRecord(
               throw new StatusChangeError("equipmentUnavailable");
             }
 
-            // Reconcile stale equipment status against the latest physical
-            // handover event. A CHECK_IN proves the previous customer returned
-            // this item even if their booking was never closed in the CRM.
-            for (const item of booking.items) {
-              if (item.equipment.pooled || item.equipment.status === "READY") continue;
-              const latestMovement = await tx.equipmentMaintenance.findFirst({
-                where: { equipmentId: item.equipmentId },
-                orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-                select: { kind: true },
-              });
-              if (latestMovement?.kind !== "CHECK_IN") {
-                // For a historical rental, a previous booking that had
-                // already ended by the entered handover date is stale
-                // occupancy, not a current physical conflict.
-                const endedBooking = await tx.bookingItem.findFirst({
-                  where: {
-                    equipmentId: item.equipmentId,
-                    booking: {
-                      id: { not: id },
-                      status: "ISSUED",
-                      endDate: { lt: new Date(operationDate + "T00:00:00Z") },
-                    },
-                  },
-                  select: { id: true },
-                });
-                if (!endedBooking) throw new StatusChangeError("equipmentUnavailable");
-              }
-              await tx.equipment.updateMany({
-                where: { id: item.equipmentId, status: item.equipment.status },
-                data: { status: "READY", version: { increment: 1 } },
-              });
+            // Inventory readiness is independent of rental dates. A booking may
+            // be recorded retroactively, but that must never clear a service or
+            // archive hold. Only the inventory workflow can mark gear ready.
+            if (booking.items.some(
+              (item) => !item.equipment.pooled && item.equipment.status !== "READY",
+            )) {
+              throw new StatusChangeError("equipmentUnavailable");
             }
 
             // Actual handover can differ from the reserved dates. Recheck the
@@ -195,18 +171,24 @@ export async function changeBookingStatusRecord(
               select: {
                 id: true,
                 equipmentId: true,
-                booking: { select: { endDate: true } },
+                booking: { select: { id: true } },
               },
             });
             for (const issuedItem of issuedItems) {
               const latestMovement = await tx.equipmentMaintenance.findFirst({
-                where: { equipmentId: issuedItem.equipmentId },
+                where: {
+                  equipmentId: issuedItem.equipmentId,
+                  kind: { in: ["CHECK_OUT", "CHECK_IN"] },
+                },
                 orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-                select: { kind: true },
+                select: { kind: true, bookingId: true },
               });
-              const previousBookingEnded =
-                issuedItem.booking.endDate.toISOString().slice(0, 10) < operationDate;
-              if (latestMovement?.kind !== "CHECK_IN" && !previousBookingEnded) {
+              // A scheduled end is not a return. This exception requires an
+              // actual check-in for this very booking, even for backdated issue.
+              if (
+                latestMovement?.kind !== "CHECK_IN" ||
+                latestMovement.bookingId !== issuedItem.booking.id
+              ) {
                 throw new StatusChangeError("stillIssued");
               }
             }
