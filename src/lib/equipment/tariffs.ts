@@ -1,5 +1,6 @@
 export const tariffs = [
   { code: "ski-premium", category: "skis", rate: 2000 },
+  { code: "ski-junior", category: "skis", rate: 1000 },
   { code: "ski-extreme", category: "skis", rate: 2500 },
   { code: "board-premium", category: "boards", rate: 2000 },
   { code: "board-extreme", category: "boards", rate: 2500 },

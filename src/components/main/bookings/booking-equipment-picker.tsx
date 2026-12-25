@@ -421,6 +421,25 @@ export default function BookingEquipmentPicker({
                             {item.code}
                           </span>
                           <div className="flex flex-wrap items-center gap-3">
+                            <label className="flex items-center gap-2">
+                              {t("dailyRateLabel")}
+                              <Input
+                                type="number"
+                                inputMode="numeric"
+                                min={0}
+                                max={1000000}
+                                step={1}
+                                className="w-24"
+                                value={selected.dailyRate ?? booking?.items.find((entry) => entry.equipmentId === item.id)?.dailyRate ?? item.dailyRate}
+                                aria-label={t("dailyRateFor", { name: item.name })}
+                                disabled={isSubmitting}
+                                onChange={(event) => updateItems(items.map((entry) =>
+                                  entry.equipmentId === item.id
+                                    ? { ...entry, dailyRate: event.target.value === "" ? NaN : Number(event.target.value) }
+                                    : entry
+                                ))}
+                              />
+                            </label>
                             {item.pooled && (
                               <label className="flex items-center gap-2">
                                 {t("quantity")}

@@ -643,7 +643,9 @@
     "pooledHint": "Без проверки занятости",
     "quantity": "Количество",
     "addOne": "Добавить ещё одну штуку: {name}",
-    "quantityFor": "Количество: {name}"
+    "quantityFor": "Количество: {name}",
+    "dailyRateLabel": "RSD/день",
+    "dailyRateFor": "Цена за день: {name}"
   },
   "sidebar": {
     "groups": {
@@ -952,6 +954,7 @@
     },
     "tariffs": {
       "ski-premium": "Лыжи · Premium",
+      "ski-junior": "Детские лыжи · Junior",
       "ski-extreme": "Лыжи · Extreme",
       "board-premium": "Сноуборд · Premium",
       "board-extreme": "Сноуборд · Extreme",

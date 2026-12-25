@@ -210,7 +210,7 @@ export async function updateBookingRecord(
               equipmentCode: previous?.equipmentCode ?? record.code,
               equipmentName: previous?.equipmentName ?? record.name,
               // Keep the price originally agreed for equipment that stays in this booking.
-              dailyRate: previous?.dailyRate ?? record.dailyRate,
+              dailyRate: item.dailyRate ?? previous?.dailyRate ?? record.dailyRate,
               complimentary: item.complimentary,
               quantity: item.quantity ?? 1,
             };

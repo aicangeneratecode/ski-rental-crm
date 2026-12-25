@@ -17,6 +17,7 @@ export const createBookingSchema = z
       .array(
         z.object({
           equipmentId: z.uuid(),
+          dailyRate: z.number().int().min(0).max(1_000_000).optional(),
           complimentary: z.boolean(),
           quantity: z.number().int().min(1).max(999).optional(),
         }),
