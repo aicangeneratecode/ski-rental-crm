@@ -108,40 +108,44 @@ export async function renderBookingImages(card: Card, labels: CardLabels) {
   const files: File[] = [];
   for (const [index, page] of pages.entries()) {
     const last = index === pages.length - 1;
-    const tableTop = 598 + name.length * 54 + (card.travelDay ? 48 : 0);
+    const continuation = index > 0;
+    const tableTop = continuation ? 290 : 598 + name.length * 54 + (card.travelDay ? 48 : 0);
     const tableEnd = tableTop + page.reduce((sum, row) => sum + row.height, 0);
     const showBalance = card.status !== "CANCELLED" && card.paid !== 0;
     const summary = last
       ? 130 + (card.discountAmount ? 52 : 0) + (showBalance ? 58 : 0)
       : 0;
-    canvas.height = tableEnd + summary + 78 + contacts.length * 39;
+    canvas.height = tableEnd + summary + (last ? 78 + contacts.length * 39 : 64);
     ctx.fillStyle = white;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(mountain, 0, 0, 1080, 360);
-    const shade = ctx.createLinearGradient(0, 0, 0, 360);
+    const heroHeight = continuation ? 220 : 360;
+    ctx.drawImage(mountain, 0, 0, 1080, heroHeight);
+    const shade = ctx.createLinearGradient(0, 0, 0, heroHeight);
     shade.addColorStop(0, "rgba(6,14,25,.46)");
     shade.addColorStop(0.42, "rgba(6,14,25,.08)");
     shade.addColorStop(1, "#0e1b2d");
     ctx.fillStyle = shade;
-    ctx.fillRect(0, 0, 1080, 360);
-    ctx.drawImage(logo, 56, 40, 108, 108);
-    text("TOP RIDE", 186, 93, 45, white, true);
-    text("B E O G R A D", 188, 130, 23, white, true);
+    ctx.fillRect(0, 0, 1080, heroHeight);
+    ctx.drawImage(logo, 56, 35, continuation ? 82 : 108, continuation ? 82 : 108);
+    text("TOP RIDE", continuation ? 154 : 186, continuation ? 82 : 93, continuation ? 38 : 45, white, true);
+    text("B E O G R A D", continuation ? 156 : 188, continuation ? 112 : 130, continuation ? 19 : 23, white, true);
     text("#" + card.reference, 1016, 101, 35, white, true, true);
-    text(labels.title, 64, 306, 58, white, true);
-    text(labels[card.status], 1016, 303, 34, orange, true, true);
+    text(continuation ? labels.continuation : labels.title, 64, continuation ? 188 : 306, continuation ? 38 : 58, white, true);
+    if (!continuation) text(labels[card.status], 1016, 303, 34, orange, true, true);
     ctx.fillStyle = orange;
-    ctx.fillRect(0, 352, 1080, 8);
+    ctx.fillRect(0, heroHeight - 8, 1080, 8);
 
-    name.forEach((line, i) => text(line, 64, 426 + i * 54, 46, ink, true));
-    const dateY = tableTop - 155 - (card.travelDay ? 48 : 0);
-    text(labels.pickup, 64, dateY, 27, muted);
-    text(labels.return, 422, dateY, 27, muted);
-    text(labels.days, 1016, dateY, 27, muted, false, true);
-    text(formatBookingDate(card.start), 64, dateY + 51, 42, ink, true);
-    text(formatBookingDate(card.end), 422, dateY + 51, 42, ink, true);
-    text(String(card.paidDays), 1016, dateY + 51, 42, ink, true, true);
-    if (card.travelDay) text(labels.travel, 64, dateY + 101, 29, muted);
+    if (!continuation) {
+      name.forEach((line, i) => text(line, 64, 426 + i * 54, 46, ink, true));
+      const dateY = tableTop - 155 - (card.travelDay ? 48 : 0);
+      text(labels.pickup, 64, dateY, 27, muted);
+      text(labels.return, 422, dateY, 27, muted);
+      text(labels.days, 1016, dateY, 27, muted, false, true);
+      text(formatBookingDate(card.start), 64, dateY + 51, 42, ink, true);
+      text(formatBookingDate(card.end), 422, dateY + 51, 42, ink, true);
+      text(String(card.paidDays), 1016, dateY + 51, 42, ink, true, true);
+      if (card.travelDay) text(labels.travel, 64, dateY + 101, 29, muted);
+    }
     ctx.fillStyle = "#eef2f6";
     ctx.fillRect(0, tableTop - 66, 1080, 66);
     const counter =
@@ -203,9 +207,11 @@ export async function renderBookingImages(card: Card, labels: CardLabels) {
         );
       }
     }
-    contacts.forEach((line, i) =>
-      text(line, 64, tableEnd + summary + 67 + i * 39, 30, muted),
-    );
+    if (last) {
+      contacts.forEach((line, i) =>
+        text(line, 64, tableEnd + summary + 67 + i * 39, 30, muted),
+      );
+    }
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, "image/png"),
     );
