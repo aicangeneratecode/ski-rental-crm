@@ -414,7 +414,7 @@
     "offlineTitle": "Не удалось загрузить бронирования",
     "offlineBody": "Обновите страницу. Если ошибка повторится, проверьте подключение к базе.",
     "statuses": {
-      "RESERVED": "Забронировано",
+      "RESERVED": "Статус заказа: Забронировано",
       "ISSUED": "Выдано",
       "RETURNED": "Возвращено",
       "CANCELLED": "Отменено"
@@ -883,7 +883,7 @@
     "sr": {
       "title": "Rezervacija",
       "continuation": "Nastavak rezervacije",
-      "RESERVED": "Rezervisano",
+      "RESERVED": "Status porudžbine: Rezervisano",
       "ISSUED": "Preuzeto",
       "RETURNED": "Vraćeno",
       "CANCELLED": "Otkazano",
