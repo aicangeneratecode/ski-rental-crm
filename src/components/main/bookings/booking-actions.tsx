@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import RentalDatePicker from "@/components/ui/rental-date-picker";
+import { getBelgradeDate } from "@/lib/bookings/today";
 import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "@/i18n/navigation";
 import { changeBookingStatus } from "@/lib/bookings/status-actions";
@@ -15,6 +17,7 @@ import type { BookingRow } from "@/lib/bookings/types";
 
 const confirmationKeys = {
   issue: "confirmIssue",
+  complete: "confirmComplete",
   return: "confirmReturn",
   cancel: "confirmCancel",
 } as const;
@@ -28,6 +31,8 @@ export default function BookingActions({
 }) {
   const t = useTranslations("bookings.operations");
   const paymentsT = useTranslations("payments");
+  const today = getBelgradeDate();
+  const expired = booking.endDate < today;
   const balance = Math.max(0, booking.total - booking.netPaid);
   const [leaveDebt, setLeaveDebt] = useState(false);
   const [debtText, setDebtText] = useState("");
@@ -46,9 +51,12 @@ export default function BookingActions({
 
   const busy = saving || refreshing || completed;
 
+  const collects = selected === "issue" || selected === "complete";
+  const invalidDate = selected === "complete" && balance > debt &&
+    (!actionDate || actionDate < booking.startDate || actionDate > today);
   const actions: BookingAction[] =
     booking.status === "RESERVED"
-      ? ["issue", "cancel"]
+      ? expired ? ["complete", "issue", "cancel"] : ["issue", "cancel"]
       : booking.status === "ISSUED"
         ? ["return"]
         : [];
@@ -64,10 +72,10 @@ export default function BookingActions({
         id: booking.id,
         version: booking.version,
         action: selected,
-        debt: selected === "issue" ? debt : 0,
+        debt: collects ? debt : 0,
         method,
         reason: selected === "issue" ? earlyReason : "",
-        actionDate,
+        actionDate: selected === "complete" && balance === debt ? today : actionDate,
       });
 
       if (!result.ok) {
@@ -101,7 +109,7 @@ export default function BookingActions({
           <p className="text-sm">
             {t(confirmationKeys[selected])}
           </p>
-          <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300">
+          {selected !== "complete" && <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300">
             Дата фактической {selected === "issue" ? "выдачи" : selected === "return" ? "приёмки" : "операции"}
             <input
               type="date"
@@ -110,8 +118,8 @@ export default function BookingActions({
               onChange={(event) => setActionDate(event.target.value)}
               className="mt-2 block w-full rounded-lg border bg-transparent p-2 text-sm"
             />
-          </label>
-          {selected === "issue" && balance > 0 && (
+          </label>}
+          {collects && balance > 0 && (
             <div className="grid gap-2 text-sm">
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={leaveDebt} onChange={event => setLeaveDebt(event.target.checked)} />
@@ -129,7 +137,17 @@ export default function BookingActions({
                     <option key={value} value={value}>{paymentsT(`methods.${value}`)}</option>)}
                 </select>
               </label>}
-              <p aria-live="polite">{validDebt ? t("receiveNow", {amount: balance - debt}) : t("debtRange", {amount: balance})}</p>
+              {selected === "complete" && validDebt && balance > debt && (
+                <RentalDatePicker
+                  label={t("paymentDate")}
+                  value={actionDate}
+                  onChange={setActionDate}
+                  min={booking.startDate}
+                  max={today}
+                  disabled={busy}
+                />
+              )}
+              <p aria-live="polite">{validDebt ? t(selected === "complete" ? "recordPaid" : "receiveNow", {amount: balance - debt}) : t("debtRange", {amount: balance})}</p>
             </div>
           )}
           {selected === "issue" && (
@@ -144,7 +162,7 @@ export default function BookingActions({
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              disabled={busy || !actionDate || (selected === "issue" && !validDebt)}
+              disabled={busy || (selected !== "complete" && !actionDate) || invalidDate || (collects && !validDebt)}
               onClick={confirm}
             >
               {t(saving ? "pending" : "confirm")}
@@ -168,10 +186,10 @@ export default function BookingActions({
             <Button
               key={action}
               type="button"
-              variant={action === "cancel" ? "outline" : "default"}
+              variant={action === "cancel" || (expired && action === "issue") ? "outline" : "default"}
               disabled={busy}
               onClick={() => {
-                setActionDate(action === "issue" ? booking.startDate.slice(0, 10) : booking.endDate.slice(0, 10));
+                setActionDate(action === "issue" || action === "complete" ? booking.startDate.slice(0, 10) : booking.endDate.slice(0, 10));
                 setLeaveDebt(false);
                 setDebtText("");
                 setMethod("CASH");
@@ -179,7 +197,7 @@ export default function BookingActions({
                 setError(null);
               }}
             >
-              {t(action)}
+              {t(action === "cancel" && expired ? "noShow" : action)}
             </Button>
           ))}
         </div>

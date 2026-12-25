@@ -25,12 +25,12 @@ export async function changeBookingStatusRecord(
 ): Promise<void> {
   const operationDate = actionDate ?? today;
   const expectedStatus = action === "return" ? "ISSUED" : "RESERVED";
-  const nextStatus =
-    action === "issue"
-      ? "ISSUED"
-      : action === "return"
-        ? "RETURNED"
-        : "CANCELLED";
+  const nextStatus = {
+    issue: "ISSUED",
+    return: "RETURNED",
+    cancel: "CANCELLED",
+    complete: "RETURNED",
+  } as const;
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
@@ -64,6 +64,10 @@ export async function changeBookingStatusRecord(
             booking.status !== expectedStatus
           ) {
             throw new StatusChangeError("conflict");
+          }
+
+          if (action === "complete" && today <= booking.endDate.toISOString().slice(0, 10)) {
+            throw new StatusChangeError("outsideDates");
           }
 
           if (action === "issue") {
@@ -216,37 +220,46 @@ export async function changeBookingStatusRecord(
 
           const result = await tx.booking.updateMany({
             where: { id, version, status: expectedStatus, archivedAt: null },
-            data: { status: nextStatus, version: { increment: 1 } },
+            data: { status: nextStatus[action], version: { increment: 1 } },
           });
           if (result.count !== 1) throw new StatusChangeError("conflict");
 
-          if (action === "issue" || action === "return") {
-            if (action === "issue") {
-              const payments = await tx.payment.findMany({
-                where: { bookingId: id, voidedAt: null },
-                select: { kind: true, amount: true },
-              });
-              const netPaid = payments.reduce(
-                (sum, p) => sum + (p.kind === "PAYMENT" ? p.amount : -p.amount),
-                0,
-              );
-              const balance = Math.max(0, booking.total - netPaid);
-              if (!Number.isSafeInteger(debt) || debt < 0 || debt > balance)
+          if (action === "issue" || action === "complete") {
+            const payments = await tx.payment.findMany({
+              where: { bookingId: id, voidedAt: null },
+              select: { kind: true, amount: true },
+            });
+            const netPaid = payments.reduce(
+              (sum, p) => sum + (p.kind === "PAYMENT" ? p.amount : -p.amount),
+              0,
+            );
+            const balance = Math.max(0, booking.total - netPaid);
+            if (!Number.isSafeInteger(debt) || debt < 0 || debt > balance)
+              throw new StatusChangeError("invalid");
+            if (balance > debt) {
+              const historical = action === "complete";
+              if (historical && (!actionDate || actionDate > today || actionDate < booking.startDate.toISOString().slice(0, 10))) {
                 throw new StatusChangeError("invalid");
-              if (balance > debt) {
-                await tx.payment.create({
-                  data: {
-                    bookingId: id,
-                    createdById: staffId,
-                    requestId: crypto.randomUUID(),
-                    kind: "PAYMENT",
-                    method,
-                    amount: balance - debt,
-                    note: "Оплата при выдаче",
-                  },
-                });
               }
+              await tx.payment.create({
+                data: {
+                  bookingId: id,
+                  createdById: staffId,
+                  requestId: crypto.randomUUID(),
+                  kind: "PAYMENT",
+                  method,
+                  amount: balance - debt,
+                  note: historical ? "Оплата при закрытии прошедшей аренды" : "Оплата при выдаче",
+                  // Noon UTC falls on the chosen Belgrade day in both seasons.
+                  createdAt: historical && actionDate !== today
+                    ? new Date(actionDate + "T12:00:00.000Z")
+                    : undefined,
+                },
+              });
             }
+          }
+
+          if (action === "issue" || action === "return") {
             await tx.equipmentMaintenance.createMany({
               data: booking.items.map((item) => ({
                 equipmentId: item.equipmentId,
@@ -270,15 +283,11 @@ export async function changeBookingStatusRecord(
             data: {
               bookingId: id,
               actorId: staffId,
-              kind:
-                action === "issue"
-                  ? "ISSUED"
-                  : action === "return"
-                    ? "RETURNED"
-                    : "CANCELLED",
+              kind: nextStatus[action],
               bookingVersion: version + 1,
-              details:
-                action === "issue"
+              details: action === "complete"
+                ? "Прошедшая аренда закрыта. Подтверждены выдача и возврат снаряжения."
+                : action === "issue"
                   ? "Фактическая дата выдачи: " + operationDate +
                     (operationDate < booking.startDate.toISOString().slice(0, 10)
                       ? ". Досрочная выдача. Причина: " + reason.trim()

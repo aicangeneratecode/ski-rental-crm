@@ -180,6 +180,31 @@ test("real PostgreSQL: create, issue, payment history, return, archive and resto
     assert.equal(await db.payment.count({ where: { bookingId: early } }), 0);
     assert.equal(await db.bookingItem.count({ where: { bookingId: early } }), 0);
     assert.equal(await db.booking.count({ where: { id: early } }), 0);
+
+    const missed = await createBookingRecord(values, actorId);
+    bookingIds.push(missed);
+    await assert.rejects(
+      changeBookingStatusRecord(missed, 1, "complete", actorId, values.endDate, "", 0, "TRANSFER", values.startDate),
+      (error: unknown) => error instanceof StatusChangeError && error.code === "outsideDates",
+    );
+    await savePaymentRecord({
+      bookingId: missed, version: 1, requestId: randomUUID(),
+      kind: "PAYMENT", amount: 1000, method: "CASH", note: "",
+    }, actorId);
+    const close = () => changeBookingStatusRecord(
+      missed, 2, "complete", actorId, "2027-01-15", "", 500, "TRANSFER", values.startDate,
+    );
+    await close();
+    await assert.rejects(close(), (error: unknown) =>
+      error instanceof StatusChangeError && error.code === "conflict");
+    const closed = await db.booking.findUniqueOrThrow({
+      where: { id: missed }, include: { payments: true },
+    });
+    assert.equal(closed.status, "RETURNED");
+    assert.equal(closed.payments.length, 2);
+    const paid = closed.payments.find(payment => payment.method === "TRANSFER");
+    assert.equal(paid?.amount, 2500);
+    assert.equal(paid?.createdAt.toISOString().slice(0, 10), values.startDate);
   } finally {
     if (bookingIds.length) {
       await db.payment.deleteMany({ where: { bookingId: { in: bookingIds } } });
