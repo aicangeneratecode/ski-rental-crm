@@ -54,11 +54,35 @@ export async function getBookingCard(id: string) {
   if (!booking) return null;
 
   const { customer, payments, startDate, endDate, ...details } = booking;
+  const grouped = new Map<string, (typeof details.items)[number]>();
+  for (const item of details.items) {
+    const key = JSON.stringify([
+      item.equipmentName,
+      item.equipment.size,
+      item.equipment.tariff,
+      item.complimentary,
+    ]);
+    const previous = grouped.get(key);
+    if (previous) {
+      grouped.set(key, {
+        ...previous,
+        quantity: previous.quantity + item.quantity,
+        amount: previous.amount + item.amount,
+      });
+    } else {
+      grouped.set(key, { ...item });
+    }
+  }
+  const items = [...grouped.values()].sort((a, b) => {
+    const category = cardOrder(a.equipment.tariff) - cardOrder(b.equipment.tariff);
+    if (category) return category;
+    const unitPriceA = a.quantity > 0 ? a.amount / a.quantity : a.amount;
+    const unitPriceB = b.quantity > 0 ? b.amount / b.quantity : b.amount;
+    return unitPriceA - unitPriceB || a.equipmentName.localeCompare(b.equipmentName, "ru");
+  });
   return {
     ...details,
-    items: details.items.sort(
-      (a, b) => cardOrder(a.equipment.tariff) - cardOrder(b.equipment.tariff),
-    ),
+    items,
     reference: id.slice(0, 8).toUpperCase(),
     name: customer.name,
     start: startDate.toISOString().slice(0, 10),
