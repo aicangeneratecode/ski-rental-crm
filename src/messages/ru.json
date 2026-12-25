@@ -859,6 +859,7 @@
     "language": "Язык карточки",
     "ru": {
       "title": "Бронь",
+      "continuation": "Продолжение брони",
       "RESERVED": "Забронировано",
       "ISSUED": "Выдано",
       "RETURNED": "Возвращено",
@@ -881,6 +882,7 @@
     },
     "sr": {
       "title": "Rezervacija",
+      "continuation": "Nastavak rezervacije",
       "RESERVED": "Rezervisano",
       "ISSUED": "Preuzeto",
       "RETURNED": "Vraćeno",
