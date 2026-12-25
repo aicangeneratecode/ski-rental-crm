@@ -156,7 +156,18 @@ export async function renderBookingImages(card: Card, labels: CardLabels) {
     const days = card.discountDays
       ? " · " + labels.freeDays + " " + card.discountDays
       : "";
-    text(labels.discount + days, 64, y + 57, 31, white);
+    const discountBase = card.total + card.discountAmount;
+    const discountPercent =
+      discountBase > 0
+        ? Math.round((card.discountAmount / discountBase) * 100)
+        : 0;
+    text(
+      labels.discount + " (" + discountPercent + "%)" + days,
+      64,
+      y + 57,
+      31,
+      white,
+    );
     text(
       "−" + money(card.discountAmount),
       1016,
