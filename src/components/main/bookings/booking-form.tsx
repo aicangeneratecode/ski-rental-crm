@@ -111,6 +111,7 @@ export default function BookingForm({
           .filter((item) => Boolean(item.equipmentId))
           .map((item) => ({
             equipmentId: item.equipmentId!,
+            dailyRate: item.dailyRate,
             complimentary: item.complimentary,
             quantity: item.quantity ?? 1,
           })) ??
@@ -227,7 +228,7 @@ export default function BookingForm({
           );
           return {
             ...item,
-            dailyRate: previous?.dailyRate ?? record.dailyRate,
+            dailyRate: item.dailyRate ?? previous?.dailyRate ?? record.dailyRate,
           };
         }),
       });
