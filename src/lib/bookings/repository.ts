@@ -111,7 +111,7 @@ export async function createBookingRecord(
 
             return {
               ...item,
-              dailyRate: record.dailyRate,
+              dailyRate: item.dailyRate ?? record.dailyRate,
               equipmentCode: record.code,
               equipmentName: record.name,
             };
