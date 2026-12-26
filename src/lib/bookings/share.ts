@@ -33,6 +33,8 @@ export async function getBookingCard(id: string) {
         endDate: true,
         paidDays: true,
         discountAmount: true,
+        discountPercent: true,
+        subtotal: true,
         discountDays: true,
         travelDay: true,
         total: true,

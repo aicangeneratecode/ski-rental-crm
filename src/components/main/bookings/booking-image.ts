@@ -1,3 +1,4 @@
+import { fixedDiscountFor } from "@/lib/bookings/pricing";
 import type { getBookingCard } from "@/lib/bookings/share";
 import { formatBookingDate } from "@/lib/bookings/types";
 import type messages from "@/messages/ru.json";
@@ -156,17 +157,21 @@ export async function renderBookingImages(card: Card, labels: CardLabels) {
     const days = card.discountDays
       ? " · " + labels.freeDays + " " + card.discountDays
       : "";
-    const discountBase = card.total + card.discountAmount;
-    const discountPercent =
-      discountBase > 0
-        ? Math.round((card.discountAmount / discountBase) * 100)
-        : 0;
+    const fixed = fixedDiscountFor(card);
+    const rate = card.discountPercent
+      ? card.discountPercent + "%" + (fixed > 0 ? " + " + money(fixed) : "")
+      : ((card.discountAmount / card.subtotal) * 100).toLocaleString("ru-RU", {
+          maximumFractionDigits: 2,
+        }) + "%";
     text(
-      labels.discount + " (" + discountPercent + "%)" + days,
+      labels.discount + " (" + rate + ")" + days,
       64,
       y + 57,
       31,
       white,
+      false,
+      false,
+      630,
     );
     text(
       "−" + money(card.discountAmount),
