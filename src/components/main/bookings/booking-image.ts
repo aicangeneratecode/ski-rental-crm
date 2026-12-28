@@ -1,3 +1,4 @@
+import { getTariff } from "@/lib/equipment/tariffs";
 import { fixedDiscountFor } from "@/lib/bookings/pricing";
 import type { getBookingCard } from "@/lib/bookings/share";
 import { formatBookingDate } from "@/lib/bookings/types";
@@ -76,14 +77,20 @@ export async function renderBookingImages(card: Card, labels: CardLabels) {
   const rows = card.items.map((item) => {
     const title = lines(item.equipmentName, 620, 36, true);
     const size = item.equipment.size.trim();
+    const tariff = getTariff(item.equipment.tariff);
+    // Wrist guards share a tariff with other protective gear.
+    const category = /^wrist (protector|guard)s?$/i.test(item.equipmentName.trim())
+      ? labels.categories.wrist
+      : labels.categories[tariff?.code ?? "other"];
     const detail = lines(
       [
+        category,
         size && !/^(не указан[ао]?|[-—–])$/i.test(size) ? labels.size + " " + size : "",
         labels.quantity + " " + item.quantity,
       ]
         .filter(Boolean)
         .join("   ·   "),
-      620,
+      952,
       29,
     );
     return {
