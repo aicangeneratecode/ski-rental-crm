@@ -143,3 +143,22 @@ export function fixedDiscountFor(booking: {
     booking.subtotal, booking.paidDays + free, free, booking.discountPercent,
   );
 }
+
+// Allocate the saved booking total after grouping identical items for the customer.
+export function bookingLineTotals(amounts: number[], total: number): number[] {
+  const subtotal = amounts.reduce((sum, amount) => sum + amount, 0);
+  if (total === subtotal) return amounts.slice();
+  if (!total) return amounts.map(() => 0);
+
+  // Two PostgreSQL Int values can produce a product beyond Number.MAX_SAFE_INTEGER.
+  const base = BigInt(subtotal);
+  const shares = amounts.map((amount, index) => {
+    const product = BigInt(amount) * BigInt(total);
+    return { index, value: Number(product / base), remainder: product % base };
+  });
+  const result = shares.map(share => share.value);
+  const leftover = total - result.reduce((sum, value) => sum + value, 0);
+  shares.sort((a, b) => Number(b.remainder - a.remainder));
+  for (const share of shares.slice(0, leftover)) result[share.index]++;
+  return result;
+}

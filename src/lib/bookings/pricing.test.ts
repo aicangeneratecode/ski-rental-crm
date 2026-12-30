@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { calculateRental, fixedDiscountFor, type RentalPricingInput } from "./pricing";
+import { bookingLineTotals, calculateRental, fixedDiscountFor, type RentalPricingInput } from "./pricing";
 
 function booking(
   changes: Partial<RentalPricingInput> = {},
@@ -270,4 +270,22 @@ test("stack free days, percent and RSD and recover the fixed amount on edit", ()
   assert.equal(combined.total, 1800);
   assert.equal(fixedDiscountFor(combined), 100);
   assert.throws(() => calculateRental(booking({...discounts, discountFixed: 5701})), /DISCOUNT_EXCEEDS_SUBTOTAL/);
+});
+
+test("customer rows include free days, percentage and fixed discounts exactly once", () => {
+  const rental = calculateRental(booking({
+    endDate: "2027-01-14", travelDay: true, discountDays: 1,
+    discountPercent: 5, discountFixed: 100,
+    items: [
+      { equipmentId: "board", dailyRate: 2000, quantity: 1, complimentary: false },
+      { equipmentId: "helmet", dailyRate: 500, quantity: 2, complimentary: false },
+      { equipmentId: "case", dailyRate: 250, complimentary: true },
+    ],
+  }));
+  assert.equal(rental.total, 8450);
+  assert.deepEqual(bookingLineTotals(rental.lines.map(line => line.amount), rental.total), [5633, 2817, 0]);
+  assert.deepEqual(bookingLineTotals([1, 1, 1, 0], 2), [1, 1, 0, 0]);
+  assert.deepEqual(bookingLineTotals([100, 200], 0), [0, 0]);
+  assert.deepEqual(bookingLineTotals([0, 0], 0), [0, 0]);
+  assert.deepEqual(bookingLineTotals([1000000000, 1000000000], 1999999999), [1000000000, 999999999]);
 });

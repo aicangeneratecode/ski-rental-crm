@@ -1,5 +1,5 @@
 import { getTariff } from "@/lib/equipment/tariffs";
-import { fixedDiscountFor } from "@/lib/bookings/pricing";
+import { bookingLineTotals, fixedDiscountFor } from "@/lib/bookings/pricing";
 import type { getBookingCard } from "@/lib/bookings/share";
 import { formatBookingDate } from "@/lib/bookings/types";
 import type messages from "@/messages/ru.json";
@@ -74,7 +74,8 @@ export async function renderBookingImages(card: Card, labels: CardLabels) {
 
   const name = lines(card.name, 952, 46, true);
   const contacts = lines(card.address + "   ·   " + card.phone, 952, 30);
-  const rows = card.items.map((item) => {
+  const totals = bookingLineTotals(card.items.map(item => item.amount), card.total);
+  const rows = card.items.map((item, index) => {
     const title = lines(item.equipmentName, 620, 36, true);
     const size = item.equipment.size.trim();
     const tariff = getTariff(item.equipment.tariff);
@@ -96,7 +97,7 @@ export async function renderBookingImages(card: Card, labels: CardLabels) {
     return {
       title,
       detail,
-      price: item.complimentary ? labels.free : money(item.amount),
+      price: item.complimentary ? labels.free : money(totals[index]),
       height: 36 + title.length * 44 + detail.length * 36,
     };
   });
@@ -105,8 +106,32 @@ export async function renderBookingImages(card: Card, labels: CardLabels) {
   const tableTop = 598 + name.length * 54 + (card.travelDay ? 48 : 0);
   const tableEnd = tableTop + rows.reduce((sum, row) => sum + row.height, 0);
   const showBalance = card.status !== "CANCELLED" && card.paid !== 0;
-  const summary =
-    130 + (card.discountAmount ? 52 : 0) + (showBalance ? 58 : 0);
+  // The travel day is already excluded from subtotal. Other free days are included.
+  const freeDays = card.discountDays + Number(card.travelDay);
+  const dailyCost = card.subtotal / Math.max(1, card.paidDays + card.discountDays);
+  const original = card.subtotal + (card.travelDay ? dailyCost : 0);
+  const daySavings = dailyCost * freeDays;
+  const discount = card.discountAmount - dailyCost * card.discountDays;
+  const breakdown: [string, string][] = [];
+  if (original > card.total) {
+    breakdown.push([labels.original, money(original)]);
+    if (daySavings > 0) {
+      breakdown.push([labels.freeDays + " (" + freeDays + ")", "−" + money(daySavings)]);
+    }
+    if (discount > 0) {
+      const fixed = fixedDiscountFor(card);
+      const rate = card.discountPercent
+        ? card.discountPercent + "%" + (fixed > 0 ? " + " + money(fixed) : "")
+        : ((discount / (original - daySavings)) * 100).toLocaleString("ru-RU", {
+            maximumFractionDigits: 2,
+          }) + "%";
+      breakdown.push([labels.discount + " (" + rate + ")", "−" + money(discount)]);
+    }
+    if (daySavings > 0 && discount > 0) {
+      breakdown.push([labels.saved, money(original - card.total)]);
+    }
+  }
+  const summary = 130 + breakdown.length * 52 + (showBalance ? 58 : 0);
   canvas.height = tableEnd + summary + 78 + contacts.length * 39;
 
   ctx.fillStyle = white;
@@ -140,7 +165,7 @@ export async function renderBookingImages(card: Card, labels: CardLabels) {
   ctx.fillStyle = "#eef2f6";
   ctx.fillRect(0, tableTop - 66, 1080, 66);
   text(labels.gear, 64, tableTop - 22, 29, muted, true);
-  text(labels.amount, 1016, tableTop - 22, 29, muted, true, true);
+  text(breakdown.length ? labels.finalAmount : labels.amount, 1016, tableTop - 22, 29, muted, true, true);
 
   let y = tableTop;
   for (const row of rows) {
@@ -160,35 +185,9 @@ export async function renderBookingImages(card: Card, labels: CardLabels) {
 
   ctx.fillStyle = ink;
   ctx.fillRect(0, y, 1080, summary);
-  if (card.discountAmount) {
-    const days = card.discountDays
-      ? " · " + labels.freeDays + " " + card.discountDays
-      : "";
-    const fixed = fixedDiscountFor(card);
-    const rate = card.discountPercent
-      ? card.discountPercent + "%" + (fixed > 0 ? " + " + money(fixed) : "")
-      : ((card.discountAmount / card.subtotal) * 100).toLocaleString("ru-RU", {
-          maximumFractionDigits: 2,
-        }) + "%";
-    text(
-      labels.discount + " (" + rate + ")" + days,
-      64,
-      y + 57,
-      31,
-      white,
-      false,
-      false,
-      630,
-    );
-    text(
-      "−" + money(card.discountAmount),
-      1016,
-      y + 57,
-      31,
-      white,
-      true,
-      true,
-    );
+  for (const [label, value] of breakdown) {
+    text(label, 64, y + 57, 31, white, false, false, 600);
+    text(value, 1016, y + 57, 31, white, true, true, 336);
     y += 52;
   }
   text(labels.total, 64, y + 82, 43, white, true);
