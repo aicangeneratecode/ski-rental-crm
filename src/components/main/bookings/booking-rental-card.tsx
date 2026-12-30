@@ -215,14 +215,14 @@ export default function BookingRentalCard({
           booking={row}
           compact
         />
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="rental-controls flex flex-wrap items-center gap-2">
           {!isArchived &&
             (row.status === "RESERVED" || row.status === "ISSUED") && (
               <>
                 <Button
                   type="button"
                   size="sm"
-                  variant="ghost"
+                  variant="outline"
                   onClick={() => onEdit(row.id, "edit")}
                 >
                   {t("editBooking")}

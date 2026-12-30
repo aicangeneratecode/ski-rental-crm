@@ -589,6 +589,44 @@ body {
   overscroll-behavior: contain;
   padding-inline-end: 4px;
 }
+.booking-edit-bar {
+  display: none;
+}
+@media screen and (max-width: 639px) {
+  .booking-edit-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 8px;
+    padding: 8px 6px max(8px, env(safe-area-inset-bottom));
+    border: 1px solid var(--tr-line);
+    border-radius: 16px;
+    background: var(--tr-surface);
+    box-shadow: 0 -4px 16px rgb(0 0 0 / 8%);
+  }
+  .rental-card .rental-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .booking-edit-bar > :is(a, button),
+  .rental-controls > :is(a, button) {
+    min-width: 0;
+    height: auto;
+    min-height: 44px;
+    padding-inline: 4px;
+    font-size: .8125rem;
+    white-space: normal;
+    text-align: center;
+  }
+  .booking-details-sheet:has(.booking-edit-bar) {
+    scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  .booking-details-sheet .booking-edit-bar {
+    margin-top: 10px;
+  }
+}
 .booking-details-actions {
   display: flex;
   flex-wrap: wrap;

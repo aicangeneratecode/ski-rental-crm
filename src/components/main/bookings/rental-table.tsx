@@ -133,11 +133,13 @@ export default function RentalTable({
                         type="button"
                         size="icon-sm"
                         variant="ghost"
+                        className="max-sm:order-first max-sm:w-auto max-sm:gap-1 max-sm:px-2 max-sm:text-brand-600 dark:max-sm:text-brand-300"
                         title={t("editBooking")}
                         aria-label={t("editBooking")}
                         onClick={() => onEdit(row.id, "edit")}
                       >
-                        <PencilIcon />
+                        <PencilIcon aria-hidden="true" />
+                        <span className="sm:hidden">{t("editBooking")}</span>
                       </Button>
                     )}
                     <BookingArchiveActions booking={row} />

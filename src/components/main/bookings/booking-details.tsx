@@ -2,7 +2,7 @@
 
 import { BookingPhoto } from "./booking-photo";
 import BookingArchiveActions from "./archive-booking-button";
-import { CalendarIcon } from "@/icons";
+import { CalendarIcon, PencilIcon } from "@/icons";
 import EditBookingCustomer from "./edit-booking-customer";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -44,6 +44,26 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
 
   const actions = !booking.archivedAt && booking.netPaid !== undefined && (
     <BookingActions key={booking.version} booking={{...booking,netPaid:booking.netPaid}} compact />
+  );
+  const editable = !booking.archivedAt &&
+    (booking.status === "RESERVED" || booking.status === "ISSUED");
+  const editActions = editable && (["edit", "extend"] as const).map(mode => {
+    const variant = mode === "edit" ? "default" : "outline";
+    const label = mode === "edit"
+      ? <><PencilIcon aria-hidden="true" className="size-4" />{t("editBooking")}</>
+      : t("extendBooking");
+    return onEdit ? (
+      <Button key={mode} type="button" variant={variant} onClick={() => onEdit(booking.id, mode)}>
+        {label}
+      </Button>
+    ) : (
+      <Link key={mode} href={`/bookings/${booking.id}?mode=${mode}`} prefetch={false} className={buttonVariants({variant})}>
+        {label}
+      </Link>
+    );
+  });
+  const mobileBar = editable && (
+    <div className="booking-edit-bar">{editActions}</div>
   );
   const content = <>
         <div className={fullPage ? "space-y-5" : "booking-details-scroll space-y-4"}>
@@ -144,24 +164,7 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
               {agreementT("button")}
             </Link>
           )}
-          {onEdit && !booking.archivedAt &&
-            (booking.status === "RESERVED" || booking.status === "ISSUED") && (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => onEdit(booking.id, "edit")}
-                >
-                  {t("editBooking")}
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => onEdit(booking.id, "extend")}
-                >
-                  {t("extendBooking")}
-                </Button>
-              </>
-            )}
+          {editable && <div className="hidden sm:contents">{editActions}</div>}
           {!fullPage && <Button type="button" variant="outline" onClick={onClose}>
             {t("layout.close")}
           </Button>}
@@ -173,16 +176,7 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
         <Link href="/bookings" className={buttonVariants({variant:"ghost"})}>← {t("backToBookings")}</Link>
         <div className="flex flex-wrap gap-2">
           <ShareBooking id={booking.id} />
-          {!booking.archivedAt && (booking.status === "RESERVED" || booking.status === "ISSUED") && (
-            <>
-              <Link href={`/bookings/${booking.id}?mode=edit`} prefetch={false} className={buttonVariants()}>
-                {t("editBooking")}
-              </Link>
-              <Link href={`/bookings/${booking.id}?mode=extend`} prefetch={false} className={buttonVariants({variant:"outline"})}>
-                {t("extendBooking")}
-              </Link>
-            </>
-          )}
+          {editable && <div className="hidden sm:contents">{editActions}</div>}
         </div>
       </div>
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-s-4 border-brand-500 bg-gray-900 px-5 py-6 text-white sm:px-8 dark:bg-gray-800">
@@ -199,8 +193,8 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
           <p className="text-xl font-semibold tabular-nums sm:text-3xl">{formatBookingMoney(booking.total)}</p>
         </div>
       </header>
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(17rem,1fr)_minmax(0,3fr)]">
-        <aside className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(17rem,1fr)_minmax(0,3fr)]">
+        <aside className="min-w-0 space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
           <span className="inline-block rounded-full bg-brand-50 px-3 py-1 text-sm font-semibold text-brand-800 dark:bg-gray-800 dark:text-brand-300">{t(`statuses.${booking.status}`)}</span>
           <p className="font-medium">{booking.customerPhone}</p>
           {booking.customerId && <EditBookingCustomer id={booking.customerId}/>}
@@ -220,6 +214,7 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
           {tab === "history" && <BookingHistory bookingId={booking.id} version={booking.version}/>}
         </section>
       </div>
+      {mobileBar}
     </article>
   );
   return (
@@ -240,6 +235,7 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
           <SheetDescription>{t("layout.cardHint")}</SheetDescription>
         </SheetHeader>
         {content}
+        {mobileBar}
       </SheetContent>
     </Sheet>
   );
