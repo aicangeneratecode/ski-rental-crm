@@ -37,7 +37,7 @@ export function groupEquipmentFamilies(
     }
     family.units.push(item);
   }
-  return [...groups.values()].sort((a, b) => compareFamilies(a, b, sort));
+  return [...groups.values()].sort((a, b) => compareEquipment(a, b, sort));
 }
 
 export const familySorts = [
@@ -68,9 +68,11 @@ function compareSizes(a: string, b: string, direction: number) {
   return natural.compare(a, b) * direction;
 }
 
-function compareFamilies(
-  a: EquipmentFamily,
-  b: EquipmentFamily,
+type SortableGear = Pick<EquipmentFamily, "name" | "size" | "dailyRate">;
+
+export function compareEquipment(
+  a: SortableGear,
+  b: SortableGear,
   sort: FamilySort,
 ) {
   const direction = sort.endsWith("Desc") ? -1 : 1;

@@ -2,23 +2,9 @@
 
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { getTariff } from "@/lib/equipment/tariffs";
+import { bookingCategoryOrder } from "@/lib/equipment/tariffs";
 import { requireStaff } from "@/lib/require-staff";
 import { readWorkspaceSettings } from "@/lib/settings/workspace";
-
-function cardOrder(tariff: string) {
-  const category = getTariff(tariff)?.category;
-  if (category === "skis") return 0;
-  if (category === "boards") return 1;
-  if (
-    category === "ski-boots" ||
-    category === "snowboard-boots" ||
-    tariff === "boots"
-  )
-    return 2;
-  if (tariff === "helmet") return 3;
-  return 4;
-}
 
 export async function getBookingCard(id: string) {
   await requireStaff();
@@ -76,7 +62,7 @@ export async function getBookingCard(id: string) {
     }
   }
   const items = [...grouped.values()].sort((a, b) => {
-    const category = cardOrder(a.equipment.tariff) - cardOrder(b.equipment.tariff);
+    const category = bookingCategoryOrder(a.equipment.tariff) - bookingCategoryOrder(b.equipment.tariff);
     if (category) return category;
     const unitPriceA = a.quantity > 0 ? a.amount / a.quantity : a.amount;
     const unitPriceB = b.quantity > 0 ? b.amount / b.quantity : b.amount;

@@ -24,6 +24,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import { bookingCategoryOrder } from "@/lib/equipment/tariffs";
+import {
+  compareEquipment,
+  familySorts,
+  type FamilySort,
+} from "@/lib/bookings/equipment-families";
 import { createBooking } from "@/lib/bookings/actions";
 import { updateBooking } from "@/lib/bookings/update-actions";
 import type { RentalRow } from "./booking-list-utils";
@@ -41,6 +47,8 @@ import {
   type BookingCustomer,
   type BookingEquipment,
 } from "@/lib/bookings/types";
+
+type SelectedSort = "category" | "added" | FamilySort;
 
 type Props = {
   customers: BookingCustomer[];
@@ -145,6 +153,30 @@ export default function BookingForm({
   const discountDays = useWatch({control, name: "discountDays"});
   const discountFixed = useWatch({ control, name: "discountFixed" });
   const items = useWatch({ control, name: "items" });
+  const [selectedSort, setSelectedSort] = useState<SelectedSort>("category");
+  const selectedRows = items.flatMap((selected) => {
+    const item = equipment.find((entry) => entry.id === selected.equipmentId);
+    if (!item) return [];
+    const dailyRate = selected.dailyRate ??
+      booking?.items.find((old) => old.equipmentId === item.id)?.dailyRate ??
+      item.dailyRate;
+    return [{
+      selected,
+      item,
+      name: item.name,
+      size: item.size,
+      dailyRate: selected.complimentary ? 0 : dailyRate,
+    }];
+  });
+  if (selectedSort !== "added") {
+    selectedRows.sort((a, b) => {
+      if (selectedSort === "category") {
+        const order = bookingCategoryOrder(a.item.tariff) - bookingCategoryOrder(b.item.tariff);
+        return order || compareEquipment(a, b, "sizeAsc");
+      }
+      return compareEquipment(a, b, selectedSort);
+    });
+  }
   const selectedCount = items.reduce(
     (sum, item) => sum + (Number.isFinite(item.quantity) ? item.quantity! : 1), 0,
   );
@@ -590,15 +622,25 @@ export default function BookingForm({
                   aria-label={t("selectedEquipmentTitle")}
                   className="space-y-2 border-t border-gray-200 pt-3 dark:border-gray-700"
                 >
-                  <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                    {t("selectedEquipmentTitle")}
-                  </h4>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                      {t("selectedEquipmentTitle")}
+                    </h4>
+                    <select
+                      aria-label={t("selectedSort")}
+                      className="h-11 min-w-0 flex-auto border-divider ps-3 pe-8 text-sm"
+                      value={selectedSort}
+                      onChange={(event) => setSelectedSort(event.target.value as SelectedSort)}
+                    >
+                      {(["category", ...familySorts, "added"] as const).map((key) => (
+                        <option key={key} value={key}>
+                          {t("gearSort." + key)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   <ol className="space-y-2">
-                    {items.map((selected, index) => {
-                      const item = equipment.find(
-                        (entry) => entry.id === selected.equipmentId,
-                      );
-                      if (!item) return null;
+                    {selectedRows.map(({ selected, item, dailyRate }, index) => {
                       const conflicts = conflictsFor(item);
                       return (
                         <li
@@ -620,11 +662,9 @@ export default function BookingForm({
                               {selected.complimentary
                                 ? t("free")
                                 : t("perDay", {
-                                    amount: formatBookingMoney(
-                                      booking?.items.find(
-                                        (old) => old.equipmentId === item.id,
-                                      )?.dailyRate ?? item.dailyRate,
-                                    ),
+                                    amount: Number.isFinite(dailyRate)
+                                      ? formatBookingMoney(dailyRate)
+                                      : "—",
                                   })}
                             </span>
                           </span>

@@ -41,3 +41,17 @@ export function formatRsd(value: number) {
     " RSD"
   );
 }
+
+export function bookingCategoryOrder(tariff: string) {
+  const category = getTariff(tariff)?.category;
+  if (category === "skis") return 0;
+  if (category === "boards") return 1;
+  if (
+    category === "ski-boots" ||
+    category === "snowboard-boots" ||
+    tariff === "boots"
+  )
+    return 2;
+  if (tariff === "helmet") return 3;
+  return 4;
+}
