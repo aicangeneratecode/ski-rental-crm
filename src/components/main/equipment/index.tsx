@@ -82,6 +82,7 @@ const selectedItem = rows.find((row) => row.id === selectedId);
             }),
           }]} />
           <Button
+            size="sm"
             disabled={readOnly}
             onClick={() => {
               setSaved(false);

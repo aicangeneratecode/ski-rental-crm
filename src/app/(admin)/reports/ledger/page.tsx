@@ -1,3 +1,4 @@
+import { buttonVariants } from "@/components/ui/button";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -56,7 +57,7 @@ export default async function Page({searchParams}:{
           <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{t("subtitle")}</p>
         </div>
         <Link href={`/reports?from=${period.from}&to=${period.to}`}
-          className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold hover:border-brand-300 dark:border-gray-700">
+          className={buttonVariants({variant: "outline"})}>
           {t("back")}
         </Link>
       </header>
@@ -142,9 +143,9 @@ export default async function Page({searchParams}:{
         </div>
         {result.rows.length===0 && <p className="py-10 text-center text-sm text-gray-500">{t("empty")}</p>}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4 dark:border-gray-800">
-          <Link href={querystring()} className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold hover:border-brand-300 dark:border-gray-700">{t("first")}</Link>
+          <Link href={querystring()} className={buttonVariants({variant: "outline"})}>{t("first")}</Link>
           {result.hasMore&&result.nextCursor ? (
-            <Link href={querystring(result.nextCursor)} className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white">{t("next")}</Link>
+            <Link href={querystring(result.nextCursor)} className={buttonVariants()}>{t("next")}</Link>
           ) : <span className="text-xs text-gray-500">{t("last")}</span>}
         </div>
       </section>

@@ -672,6 +672,7 @@ body {
   :is(
     button,
     [data-slot="button"],
+    .tr-button,
     select,
     input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])
   ) {
@@ -934,10 +935,18 @@ body {
     gap: 8px;
   }
   .rentals-workspace > header > div:last-child {
-    gap: 4px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    width: 100%;
+    gap: 6px;
   }
   .rentals-workspace > header :is(button, a) {
-    padding-inline: 8px;
+    min-width: 0;
+    height: auto;
+    align-self: stretch;
+    padding-inline: 6px;
+    white-space: normal;
+    text-align: center;
     font-size: .8125rem;
   }
   .rental-card > div:first-child > div {

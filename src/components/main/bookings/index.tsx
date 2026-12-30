@@ -1,5 +1,6 @@
 "use client";
 
+import { RegenerateIcon } from "@/icons";
 import RentalTable from "./rental-table";
 import { useSyncExternalStore,useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
@@ -96,7 +97,11 @@ export default function Bookings({ initialActive,rows, customers, equipment, tod
 
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" size="sm" disabled={refreshing} onClick={refresh}>{w(refreshing ? "refreshing" : "refresh")}</Button>
+          <Button type="button" variant="outline" size="sm" disabled={refreshing} onClick={refresh}
+            className="max-[380px]:w-11" title={w("refresh")} aria-label={w(refreshing ? "refreshing" : "refresh")}>
+            <RegenerateIcon aria-hidden="true" className={refreshing ? "min-[380px]:hidden animate-spin" : "min-[380px]:hidden"} />
+            <span className="max-[380px]:hidden">{w(refreshing ? "refreshing" : "refresh")}</span>
+          </Button>
           <Link href="/calendar" className={buttonVariants({ variant: "outline", size: "sm" })}>{calendarT("title")}</Link>
           <Button type="button" size="sm" disabled={!canCreate} onClick={() => { setSaved(null); setOpen(true); }}>+ {t("add")}</Button>
         </div>

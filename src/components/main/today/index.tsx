@@ -125,16 +125,16 @@ export default function TodayDashboard({ rows, today, overview, shiftDate }: Pro
           className={buttonVariants({
             variant: next === tomorrow ? "default" : "ghost",
             size: "sm",
-            className: "flex-1 px-3 max-sm:min-h-10 max-[380px]:px-1.5 max-[380px]:text-xs",
+            className: "flex-1 px-3 max-[380px]:px-1.5 max-[380px]:text-xs",
           })}
         >
           {d(next ? "tomorrow" : "today")}
         </Link>
       ))}
     </nav>
-    {tasks.some(task=>task.kind==="overdue")&&<a href="#tasks" onClick={()=>{setFilter("overdue");setQuery("")}} className="inline-flex min-h-10 items-center rounded-lg bg-red-500/10 px-3 text-sm font-semibold text-red-700 dark:text-red-300">{d("late")} · {tasks.filter(task=>task.kind==="overdue").length}</a>}
+    {tasks.some(task=>task.kind==="overdue")&&<a href="#tasks" onClick={()=>{setFilter("overdue");setQuery("")}} className="tr-button inline-flex min-h-9 items-center rounded-lg bg-red-500/10 px-3 text-sm font-semibold text-red-700 dark:text-red-300">{d("late")} · {tasks.filter(task=>task.kind==="overdue").length}</a>}
     <a href="#tasks" onClick={()=>{setFilter("all");setQuery("")}} className={buttonVariants({variant:"outline",size:"sm",className:"max-[380px]:px-2 max-[380px]:text-xs"})}>{d("skip")}</a>
-    <Button type="button" variant="outline" size="icon-sm" aria-label={t("refresh")} title={t("refresh")} disabled={refreshing} onClick={refresh}><RegenerateIcon className={refreshing?"animate-spin":""}/></Button></div>
+    <Button type="button" variant="outline" size="icon-sm" className="max-sm:w-11" aria-label={t("refresh")} title={t("refresh")} disabled={refreshing} onClick={refresh}><RegenerateIcon className={refreshing?"animate-spin":""}/></Button></div>
     </header>
     {overview?<OverviewPanel data={overview} today={today}/>:<p role="alert">{d("unavailable")}</p>}
     <section id="tasks" className="scroll-mt-24 space-y-4">
