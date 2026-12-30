@@ -1,7 +1,7 @@
 "use client";
 
 import { BookingPhoto } from "./booking-photo";
-import BookingArchiveActions from "./archive-booking-button";
+import BookingArchiveActions, { BookingMoreActions } from "./archive-booking-button";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -141,6 +141,7 @@ export default function BookingRentalCard({
                 {row.customerPhone}
               </a>
             </div>
+            <BookingMoreActions booking={row} />
           </div>
           <div
             className={`flex flex-wrap gap-1.5 ${compact ? "mt-2" : "mt-3"}`}
@@ -237,8 +238,8 @@ export default function BookingRentalCard({
                 </Button>
               </>
             )}
-          <BookingArchiveActions booking={row} />
-          <Link target="_blank" rel="noopener noreferrer" prefetch={false} href={`/bookings/${row.id}`} className={buttonVariants({size:"sm"})}>Открыть</Link>
+          <div className="hidden sm:contents"><BookingArchiveActions booking={row} /></div>
+          <Link target="_blank" rel="noopener noreferrer" prefetch={false} href={`/bookings/${row.id}`} className={buttonVariants({size:"sm", variant:"outline"})}>Открыть</Link>
           <Button
             type="button"
             size="sm"

@@ -606,6 +606,19 @@ body {
     background: var(--tr-surface);
     box-shadow: 0 -4px 16px rgb(0 0 0 / 8%);
   }
+  .booking-tools > :is(button, a),
+  .booking-status-buttons > button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    padding-inline: 6px;
+    white-space: normal;
+    font-size: .8125rem;
+  }
+  .booking-status-buttons > button:first-child:nth-last-child(3) {
+    flex-basis: 100%;
+  }
   .rental-card .rental-controls {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -774,7 +787,7 @@ body {
     width: 100%;
     flex-wrap: wrap;
   }
-  .rental-card > div:last-child button {
+  .rental-card > div:last-child button:not(.booking-status-buttons > button) {
     flex: 1 1 auto;
   }
   .topride-shell .overflow-x-auto {
@@ -947,7 +960,7 @@ body {
   }
   .rental-card > div:last-child {
     padding: 6px 8px;
-    gap: 4px;
+    gap: 8px;
   }
   .booking-form-header {padding-inline-end:12px;gap:2px;}
   .booking-form-header nav {column-gap:.625rem; justify-content:space-between;}

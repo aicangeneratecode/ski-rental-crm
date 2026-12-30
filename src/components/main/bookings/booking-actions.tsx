@@ -181,7 +181,7 @@ export default function BookingActions({
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <div className="booking-status-buttons flex flex-wrap gap-2">
           {actions.map((action) => (
             <Button
               key={action}

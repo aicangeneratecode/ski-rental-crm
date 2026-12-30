@@ -1,8 +1,8 @@
 "use client";
 
 import { BookingPhoto } from "./booking-photo";
-import BookingArchiveActions from "./archive-booking-button";
-import { CalendarIcon, PencilIcon } from "@/icons";
+import BookingArchiveActions, { BookingMoreActions } from "./archive-booking-button";
+import { CalendarIcon, PencilIcon, PrinterIcon } from "@/icons";
 import EditBookingCustomer from "./edit-booking-customer";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -194,16 +194,36 @@ export default function BookingDetails({ booking, onClose, onEdit, fullPage }: P
         </div>
       </header>
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(17rem,1fr)_minmax(0,3fr)]">
-        <aside className="min-w-0 space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-          <span className="inline-block rounded-full bg-brand-50 px-3 py-1 text-sm font-semibold text-brand-800 dark:bg-gray-800 dark:text-brand-300">{t(`statuses.${booking.status}`)}</span>
-          <p className="font-medium">{booking.customerPhone}</p>
-          {booking.customerId && <EditBookingCustomer id={booking.customerId}/>}
-          <p className="text-sm">{t("paidDays", {count:booking.paidDays})}</p>
+        <aside className="min-w-0 space-y-3 rounded-2xl border border-gray-200 bg-white p-3 sm:space-y-4 sm:p-5 dark:border-gray-700 dark:bg-gray-900">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-brand-50 px-3 py-1 text-sm font-semibold text-brand-800 dark:bg-gray-800 dark:text-brand-300">
+              {t(`statuses.${booking.status}`)}
+            </span>
+            <span className="text-xs text-gray-500 dark:text-gray-400">
+              {t("paidDays", {count: booking.paidDays})}
+            </span>
+            <BookingMoreActions booking={booking} fullPage />
+          </div>
+          {booking.customerPhone && (
+            <a href={`tel:${booking.customerPhone}`} className="block font-medium tabular-nums">
+              {booking.customerPhone}
+            </a>
+          )}
+          <div className="booking-tools flex flex-wrap gap-2">
+            {booking.customerId && <EditBookingCustomer id={booking.customerId} compact />}
+            {booking.status !== "CANCELLED" && (
+              <Link href={`/agreements/${booking.id}`} target="_blank" rel="noopener noreferrer"
+                aria-label={agreementT("button")} className={buttonVariants({variant:"outline", size:"sm"})}>
+                <PrinterIcon aria-hidden="true" className="size-4" />
+                <span className="sm:hidden">{t("contract")}</span>
+                <span className="hidden sm:inline">{agreementT("button")}</span>
+              </Link>
+            )}
+          </div>
           {actions}
-          <BookingArchiveActions booking={booking} fullPage />
+          <div className="hidden sm:contents"><BookingArchiveActions booking={booking} fullPage /></div>
           <BookingPhoto photo={booking.photo} />
           {booking.notes && <p className="whitespace-pre-wrap break-words border-t pt-3 text-sm">{booking.notes}</p>}
-          {booking.status !== "CANCELLED" && <Link href={`/agreements/${booking.id}`} target="_blank" rel="noopener noreferrer" className={buttonVariants({variant:"outline"})}>{agreementT("button")}</Link>}
         </aside>
         <section className="min-w-0 space-y-5 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 dark:border-gray-700 dark:bg-gray-900">
           <div className="grid grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 sm:inline-flex dark:bg-gray-800">

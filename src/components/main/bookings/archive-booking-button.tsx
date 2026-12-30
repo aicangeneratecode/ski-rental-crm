@@ -9,7 +9,8 @@ import {
 } from "@/components/ui/dialog";
 import DeleteRecordButton from "@/components/common/delete-record-button";
 import { canArchiveBookingStatus } from "@/lib/deletion/policy";
-import { ArchiveIcon } from "@/icons";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ArchiveIcon, HorizontalDotsIcon } from "@/icons";
 import { useRouter } from "@/i18n/navigation";
 import { changeBookingArchive, type ArchiveBookingResult } from "@/lib/bookings/archive-actions";
 
@@ -30,6 +31,27 @@ type ArchiveActionsProps = {
   onDeleted?: () => void;
   fullPage?: boolean;
 };
+
+export function BookingMoreActions(props: ArchiveActionsProps) {
+  const t = useTranslations("bookings");
+  const { booking } = props;
+  if (!canArchiveBookingStatus(booking.status) && booking.status !== "ISSUED") return null;
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        type="button"
+        aria-label={t("moreActions", { id: booking.id.slice(0, 8).toUpperCase() })}
+        className="ms-auto grid size-11 shrink-0 place-items-center rounded-xl border border-divider text-gray-600 sm:hidden dark:text-gray-300"
+      >
+        <HorizontalDotsIcon aria-hidden="true" />
+      </PopoverTrigger>
+      <PopoverContent align="end" className="grid gap-1 border border-divider p-1.5 [&>button]:justify-start">
+        <BookingArchiveActions {...props} />
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 export default function BookingArchiveActions({ booking, onDeleted, fullPage }: ArchiveActionsProps) {
   const t = useTranslations("bookings");
